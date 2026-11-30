@@ -1,4 +1,6 @@
-• The big shape at the top of each setup step now slowly turns and breathes.
-• It bounces when a step's check passes while you're on it: all three checks for your Fitbit Air go green, or notification access is allowed.
-• The Next button gives a small nudge when it switches on.
-• Status cards, in setup and elsewhere, fade from red to their normal colour and pop their tick in when a check passes.
+• New: text rules on the Notifications page. Notifications buzz or stay quiet by words in their title, their message or either one.
+• A rule matches when the text contains a word or is exactly that word. Case doesn't matter.
+• Several words with commas between them, such as "urgent, ASAP". Any one is enough.
+• Any app or just one, so Gmail emails with "Promotion" in the title can stay quiet.
+• Each has its own buzz pattern, Do Not Disturb and quiet hours.
+• Text rules are checked first.
