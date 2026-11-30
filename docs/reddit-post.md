@@ -1,6 +1,6 @@
 I wanted my Fitbit Air to buzz when my phone rings, so I've written an app for it, and it's now in a closed beta on Google Play that anyone can join. Air Alerts makes your Fitbit Air buzz for phone calls and notifications.
 
-The short version: it keeps buzzing while a call rings, buzzes once for each notification, and has rules for which callers, contacts and apps buzz and which stay quiet.
+The short version: it keeps buzzing while a call rings, buzzes once for each notification, and has rules for which callers, contacts, apps and words buzz and which stay quiet.
 
 It's unofficial. I'm not affiliated with Google or Fitbit, and a Fitbit Air or Google Health update could stop it working until I catch up.
 
@@ -30,7 +30,8 @@ Everything is free for 30 days. After that the buzzes stop until you unlock it w
 * Starred contacts always buzz, whatever the app.
 * Contact rules, matched by the sender's name in any app. So a WhatsApp message from one person can buzz, or stay quiet.
 * App rules: any app set to buzz or stay quiet.
-* The order is contact rule, then favourites, then app rule, then a catch-all switch for everything else.
+* Text rules: buzz or stay quiet by words in the title, the message or either one, in any app or just one. Several words with commas between them ("urgent, ASAP") and any one is enough. I use one to keep Gmail emails with "Promotion" in the title quiet.
+* The order is text rule, then contact rule, then favourites, then app rule, then a catch-all switch for everything else.
 
 **Settings**
 

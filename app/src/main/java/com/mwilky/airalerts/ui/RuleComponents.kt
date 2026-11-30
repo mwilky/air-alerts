@@ -436,9 +436,9 @@ internal fun <T> ChoiceGroup(
     }
 }
 
-/** A contact rule's leading badge. */
+/** A contact rule's leading badge, or with [icon], another rule's that has no app icon. */
 @Composable
-fun ContactBadge() {
+fun ContactBadge(icon: ImageVector = Icons.Rounded.Person) {
     Box(
         modifier = Modifier
             .size(36.dp)
@@ -447,7 +447,7 @@ fun ContactBadge() {
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            Icons.Rounded.Person,
+            icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.size(20.dp)

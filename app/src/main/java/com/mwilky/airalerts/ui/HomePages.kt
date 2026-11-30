@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -53,6 +54,7 @@ import com.mwilky.airalerts.AppRule
 import com.mwilky.airalerts.ContactRule
 import com.mwilky.airalerts.DefaultRow
 import com.mwilky.airalerts.R
+import com.mwilky.airalerts.TextRule
 
 /** Everything the Home pages can ask for, so the page composables take state and lambdas only. */
 data class HomeActions(
@@ -75,7 +77,11 @@ data class HomeActions(
     val onEditRow: (DefaultRow) -> Unit = {},
     val onEditCaller: (ContactRule) -> Unit = {},
     val onEditSender: (ContactRule) -> Unit = {},
-    val onEditApp: (AppRule) -> Unit = {}
+    val onEditApp: (AppRule) -> Unit = {},
+    val onSaveTextRule: (TextRule) -> Unit = {},
+    val onDeleteTextRule: (TextRule) -> Unit = {},
+    val onAddText: () -> Unit = {},
+    val onEditText: (TextRule) -> Unit = {}
 )
 
 /** The Calls page: its switch, the default rows for favourites, contacts and unknown numbers, then caller rules. */
@@ -137,12 +143,12 @@ fun ColumnScope.HomeCallsPage(settings: AlertSettings, actions: HomeActions) {
     }
 }
 
-/** The Notifications page: its switch, favourites and the catch-all row, then contact and app rules. */
+/** The Notifications page: its switch, favourites and the catch-all row, then contact, app and text rules. */
 @Composable
 fun ColumnScope.HomeNotifsPage(settings: AlertSettings, actions: HomeActions) {
     SectionHero(
         title = stringResource(R.string.notifs_hero_title),
-        statusText = heroStatus(settings.notifications, settings.senderRules.size + settings.appRules.size),
+        statusText = heroStatus(settings.notifications, settings.senderRules.size + settings.appRules.size + settings.textRules.size),
         icon = Icons.Rounded.Notifications,
         checked = settings.notifications,
         onCheckedChange = actions.onToggleNotifications
@@ -201,6 +207,28 @@ fun ColumnScope.HomeNotifsPage(settings: AlertSettings, actions: HomeActions) {
                 )
             }
             AddRuleButton(stringResource(R.string.notifs_add_app_btn), Icons.Rounded.Add, actions.onAddApp)
+            // Saved order is match order (the first matching rule wins), so there's no sort.
+            RuleGroupHeader(stringResource(R.string.notifs_text_rules_header, settings.textRules.size))
+            AnimatedRuleList(
+                rules = settings.textRules,
+                keyOf = { it.id },
+                emptyHint = { EmptyRuleHint(stringResource(R.string.notifs_no_text_rules), Icons.Rounded.TextFields) }
+            ) { index, count, rule ->
+                RuleListItem(
+                    index = index,
+                    count = count,
+                    title = textRuleTitle(rule.match),
+                    buzz = rule.buzz,
+                    onBuzzChange = { actions.onSaveTextRule(rule.copy(buzz = it)) },
+                    onDelete = { actions.onDeleteTextRule(rule) },
+                    leading = {
+                        rule.match.packageName?.let { AppBadge(it) } ?: ContactBadge(Icons.Rounded.TextFields)
+                    },
+                    conditions = rule.conditions,
+                    onEdit = { actions.onEditText(rule) }
+                )
+            }
+            AddRuleButton(stringResource(R.string.notifs_add_text_rule_btn), Icons.Rounded.Add, actions.onAddText)
         }
     }
 }

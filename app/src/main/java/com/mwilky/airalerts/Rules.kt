@@ -22,6 +22,74 @@ data class AppRule(
     val conditions: RuleConditions = RuleConditions()
 )
 
+/** Which part of a notification a [TextMatch] reads: its title, its message, or either. */
+enum class TextMatchField(val id: String) {
+    TITLE("title"),
+    MESSAGE("message"),
+    ANY("any");
+
+    companion object {
+        fun fromId(id: String?) = entries.find { it.id == id } ?: TITLE
+    }
+}
+
+enum class TextMatchType(val id: String) {
+    CONTAINS("contains"),
+    EQUALS("equals");
+
+    companion object {
+        fun fromId(id: String?) = entries.find { it.id == id } ?: CONTAINS
+    }
+}
+
+/**
+ * What a [TextRule] looks for: any of the comma-separated words in [text], in a notification's
+ * title, message or either, ignoring case, from one app ([packageName]) or any app when that's null.
+ */
+data class TextMatch(
+    val field: TextMatchField = TextMatchField.TITLE,
+    val type: TextMatchType = TextMatchType.CONTAINS,
+    val text: String = "",
+    val packageName: String? = null,
+    val appName: String? = null
+) {
+    /** The words to look for. Blank ones between commas are dropped, so none means no match. */
+    val terms: List<String>
+        get() = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+
+    /**
+     * Whether a notification from [pkg] matches. A message can be spread over several extras (the
+     * short text, the expanded text, a conversation's newest message), so any one of [messages]
+     * matching is enough.
+     */
+    fun matches(pkg: String, title: String?, messages: List<String>): Boolean {
+        val wanted = terms
+        if (wanted.isEmpty()) return false
+        if (packageName != null && !packageName.equals(pkg, ignoreCase = true)) return false
+        val candidates = when (field) {
+            TextMatchField.TITLE -> listOfNotNull(title)
+            TextMatchField.MESSAGE -> messages
+            TextMatchField.ANY -> listOfNotNull(title) + messages
+        }
+        return candidates.any { candidate ->
+            wanted.any { word ->
+                when (type) {
+                    TextMatchType.CONTAINS -> candidate.contains(word, ignoreCase = true)
+                    TextMatchType.EQUALS -> candidate.trim().equals(word, ignoreCase = true)
+                }
+            }
+        }
+    }
+}
+
+/** Notifications whose title or message matches some text, e.g. a message containing "urgent". [buzz] false keeps them quiet. */
+data class TextRule(
+    val id: String,
+    val match: TextMatch = TextMatch(),
+    val buzz: Boolean = true,
+    val conditions: RuleConditions = RuleConditions()
+)
+
 /** The rule or default row a call or notification fell to: whether it buzzes, and its conditions. */
 data class RuleMatchResult(val buzz: Boolean, val conditions: RuleConditions) {
     /** Its own pattern, else the Settings tab's. */
@@ -30,8 +98,9 @@ data class RuleMatchResult(val buzz: Boolean, val conditions: RuleConditions) {
 
 /**
  * Which calls and notifications buzz. Each page's default rows apply when no custom rule matches,
- * in this order: custom rule, then favourites, then the catch-all rows. Whichever matches also
- * supplies the Do Not Disturb and quiet hours settings (see [conditionsBlock]).
+ * in this order: text rule (notifications only), contact rule, then favourites, app rule and the
+ * catch-all rows. Whichever matches also supplies the Do Not Disturb and quiet hours settings
+ * (see [conditionsBlock]).
  */
 internal object RuleMatch {
     /**
@@ -56,12 +125,17 @@ internal object RuleMatch {
         }
     }
 
+    /** [title] and [messages] are what text rules read; the first text rule that matches wins. */
     fun notificationMatch(
         settings: AlertSettings,
         packageName: String,
         sender: String,
-        isFavourite: (String) -> Boolean
+        isFavourite: (String) -> Boolean,
+        title: String? = null,
+        messages: List<String> = emptyList()
     ): RuleMatchResult {
+        settings.textRules.firstOrNull { it.match.matches(packageName, title, messages) }
+            ?.let { return RuleMatchResult(it.buzz, it.conditions) }
         nameMatch(sender, settings.senderRules)?.let { return RuleMatchResult(it.buzz, it.conditions) }
         if (settings.notifFavourites && sender.isNotBlank() && isFavourite(sender)) {
             return RuleMatchResult(true, settings.notifFavouritesWhen)
@@ -133,6 +207,39 @@ internal object RuleJson {
             conditions = RuleConditions.fromJson(o.optJSONObject("when"))
         )
     }
+
+    fun encodeTexts(rules: List<TextRule>): String = JSONArray().apply {
+        rules.forEach {
+            put(encodeText(it))
+        }
+    }.toString()
+
+    fun decodeTexts(json: String?): List<TextRule> = decode(json, ::decodeText)
+
+    fun encodeText(rule: TextRule): JSONObject = JSONObject()
+        .put("id", rule.id)
+        .put("field", rule.match.field.id)
+        .put("matchType", rule.match.type.id)
+        .put("text", rule.match.text)
+        .apply {
+            rule.match.packageName?.let { put("package", it) }
+            rule.match.appName?.let { put("appName", it) }
+        }
+        .put("buzz", rule.buzz)
+        .putConditions(rule.conditions)
+
+    fun decodeText(o: JSONObject): TextRule = TextRule(
+        id = o.getString("id"),
+        match = TextMatch(
+            field = TextMatchField.fromId(o.optString("field")),
+            type = TextMatchType.fromId(o.optString("matchType")),
+            text = o.optString("text"),
+            packageName = o.optString("package").takeIf { it.isNotBlank() },
+            appName = o.optString("appName").takeIf { it.isNotBlank() }
+        ),
+        buzz = o.optBoolean("buzz", true),
+        conditions = RuleConditions.fromJson(o.optJSONObject("when"))
+    )
 
     /** Only a rule that overrides the Settings tab stores its conditions. */
     private fun JSONObject.putConditions(conditions: RuleConditions): JSONObject =

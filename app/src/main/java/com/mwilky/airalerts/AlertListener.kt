@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.Person
 import android.content.ComponentName
 import android.content.Context
+import android.os.Parcelable
 import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -69,6 +70,8 @@ class AlertListener : NotificationListenerService() {
         val appName = appLabel(sbn.packageName)
         // The caller or sender as the notification shows them: the saved name for a contact.
         val person = senderName(n)
+        val title = if (isCall) null else title(n)
+        val messages = if (isCall) emptyList() else messages(n)
         app.scope.launch {
             val settings = app.store.currentSettings()
             val isFavourite = { name: String -> Contacts.isFavourite(this@AlertListener, name) }
@@ -77,7 +80,7 @@ class AlertListener : NotificationListenerService() {
                     RuleMatch.callMatch(settings, person, isFavourite) { Contacts.isSaved(this@AlertListener, it) }
                 } else null
                 else -> if (settings.notifications) {
-                    RuleMatch.notificationMatch(settings, sbn.packageName, person, isFavourite)
+                    RuleMatch.notificationMatch(settings, sbn.packageName, person, isFavourite, title, messages)
                 } else null
             }
             val wanted = match != null && match.buzz &&
@@ -129,6 +132,35 @@ class AlertListener : NotificationListenerService() {
             ?.firstOrNull { !it.name.isNullOrBlank() }?.name?.toString()?.let { return it }
         extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.takeIf { it.isNotBlank() }?.let { return it }
         return extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString().orEmpty()
+    }
+
+    /** The title text rules read: the bold first line, else the conversation's title. */
+    private fun title(n: Notification): String? {
+        val extras = n.extras ?: return null
+        return extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.takeIf { it.isNotBlank() }
+            ?: extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()?.takeIf { it.isNotBlank() }
+    }
+
+    /**
+     * Every place an app may have put the message: the collapsed text, the expanded text, an
+     * inbox's lines and a conversation's newest message. A text rule matches if any of them does.
+     */
+    private fun messages(n: Notification): List<String> {
+        val extras = n.extras ?: return emptyList()
+        @Suppress("DEPRECATION")
+        val conversation: Array<Parcelable>? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            extras.getParcelableArray(Notification.EXTRA_MESSAGES, Parcelable::class.java)
+        } else {
+            extras.getParcelableArray(Notification.EXTRA_MESSAGES)
+        }
+        return buildList {
+            extras.getCharSequence(Notification.EXTRA_TEXT)?.let { add(it.toString()) }
+            extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.let { add(it.toString()) }
+            extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.forEach { add(it.toString()) }
+            conversation
+                ?.let { Notification.MessagingStyle.Message.getMessagesFromBundleArray(it) }
+                ?.lastOrNull()?.text?.let { add(it.toString()) }
+        }.filter { it.isNotBlank() }.distinct()
     }
 
     private fun appLabel(pkg: String): String = runCatching {

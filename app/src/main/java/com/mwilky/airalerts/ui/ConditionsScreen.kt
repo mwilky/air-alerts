@@ -11,6 +11,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.Schedule
@@ -394,6 +396,7 @@ private fun QuietDayRow(
 /**
  * A rule's or default row's own Do Not Disturb, quiet hours and buzz pattern settings, saved as they
  * change. Staying quiet in quiet hours brings its own times, starting from the Settings tab's.
+ * [header] sits under the title, for settings only one kind of rule has (a text rule's words).
  */
 @Composable
 fun RuleConditionsSheet(
@@ -401,7 +404,8 @@ fun RuleConditionsSheet(
     conditions: RuleConditions,
     defaultWindow: QuietWindow,
     onChange: (RuleConditions) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    header: @Composable ColumnScope.() -> Unit = {}
 ) {
     var editingEnd by remember { mutableStateOf<Boolean?>(null) }
     val window = QuietWindow(conditions.quietStart ?: defaultWindow.startMinutes, conditions.quietEnd ?: defaultWindow.endMinutes)
@@ -414,11 +418,14 @@ fun RuleConditionsSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // A text rule's extra settings can outgrow the Fold's cover screen.
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             Text(text = title, style = MaterialTheme.typography.headlineSmall)
+            header()
             ChoiceGroup(
                 title = stringResource(R.string.editor_dnd_title),
                 description = stringResource(

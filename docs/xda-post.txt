@@ -7,7 +7,7 @@
 [TR]
 [TD][IMG]https://raw.githubusercontent.com/mwilky/air-alerts/main/docs/screenshots/home.png?v=3[/IMG][/TD]
 [TD][IMG]https://raw.githubusercontent.com/mwilky/air-alerts/main/docs/screenshots/notifications.png?v=3[/IMG][/TD]
-[TD][IMG]https://raw.githubusercontent.com/mwilky/air-alerts/main/docs/screenshots/rules.png?v=3[/IMG][/TD]
+[TD][IMG]https://raw.githubusercontent.com/mwilky/air-alerts/main/docs/screenshots/rules.png?v=4[/IMG][/TD]
 [TD][IMG]https://raw.githubusercontent.com/mwilky/air-alerts/main/docs/screenshots/settings.png?v=4[/IMG][/TD]
 [TD][IMG]https://raw.githubusercontent.com/mwilky/air-alerts/main/docs/screenshots/buzzes.png?v=3[/IMG][/TD]
 [TD][IMG]https://raw.githubusercontent.com/mwilky/air-alerts/main/docs/screenshots/onboarding.png?v=2[/IMG][/TD]
@@ -16,7 +16,7 @@
 
 [B]Air Alerts[/B] makes your Google Fitbit Air buzz for phone calls and notifications.
 
-Your Fitbit Air keeps buzzing while a call rings and buzzes once for each notification, with rules for which callers, contacts and apps buzz and which stay quiet.
+Your Fitbit Air keeps buzzing while a call rings and buzzes once for each notification, with rules for which callers, contacts, apps and words buzz and which stay quiet.
 
 Everything is free for 30 days, then a one-off purchase unlocks it for good. There are no ads, no subscription, no accounts and no analytics. The app has no internet permission at all, so nothing leaves your phone except Bluetooth messages to your Fitbit Air.
 
@@ -43,8 +43,11 @@ Everything is free for 30 days, then a one-off purchase unlocks it for good. The
 [*][B]Favourite contacts:[/B] notifications from contacts you've starred always buzz, whatever the app.
 [*][B]Contact rules:[/B] matched by the sender's name in any app, so a WhatsApp message from one person can buzz or stay quiet.
 [*][B]App rules:[/B] set any app to buzz or stay quiet.
+[*][B]Text rules:[/B] set notifications to buzz or stay quiet by the words in their title, their message or either one. A rule matches when the text contains a word or is exactly that word, and case doesn't matter.
+[*]A text rule can have several words separated by commas, such as "urgent, ASAP", and any one of them is enough.
+[*]A text rule covers any app or just one, so Gmail emails with "Promotion" in the title can stay quiet.
 [*][B]All other notifications:[/B] one switch for anything your rules don't cover.
-[*]A contact rule wins, then favourites, then an app rule, then All other notifications.
+[*]A text rule wins, then a contact rule, then favourites, then an app rule, then All other notifications.
 [/LIST]
 
 [B]Settings[/B]

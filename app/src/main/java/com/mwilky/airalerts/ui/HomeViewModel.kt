@@ -17,6 +17,7 @@ import com.mwilky.airalerts.QuietHoursRepeat
 import com.mwilky.airalerts.QuietWindow
 import com.mwilky.airalerts.RingSpeed
 import com.mwilky.airalerts.RuleConditions
+import com.mwilky.airalerts.TextRule
 import java.time.DayOfWeek
 import com.mwilky.airalerts.band.BandBattery
 import com.mwilky.airalerts.band.BuzzPattern
@@ -99,4 +100,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteSenderRule(rule: ContactRule) = viewModelScope.launch { app.store.deleteSenderRule(rule.id) }
     fun saveAppRule(rule: AppRule) = viewModelScope.launch { app.store.saveAppRule(rule) }
     fun deleteAppRule(rule: AppRule) = viewModelScope.launch { app.store.deleteAppRule(rule.packageName) }
+    fun saveTextRule(rule: TextRule) = viewModelScope.launch { app.store.saveTextRule(rule) }
+    fun deleteTextRule(id: String) = viewModelScope.launch { app.store.deleteTextRule(id) }
 }

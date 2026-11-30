@@ -2,14 +2,14 @@
 
 Call and notification buzzes for the Google Fitbit Air.
 
-Your Fitbit Air keeps buzzing while a call rings and buzzes once for each notification, with rules for which callers, contacts and apps buzz and which stay quiet. Everything is free for 30 days, then a one-off purchase unlocks it for good. There are no ads, no subscription, no accounts and no analytics. The app has no internet permission at all, so nothing leaves your phone except Bluetooth messages to your Fitbit Air.
+Your Fitbit Air keeps buzzing while a call rings and buzzes once for each notification, with rules for which callers, contacts, apps and words buzz and which stay quiet. Everything is free for 30 days, then a one-off purchase unlocks it for good. There are no ads, no subscription, no accounts and no analytics. The app has no internet permission at all, so nothing leaves your phone except Bluetooth messages to your Fitbit Air.
 
 Air Alerts is unofficial. It isn't made by, or affiliated with, Google or Fitbit, and a Fitbit Air or Google Health update could stop it working. Version 0.9.0 is a beta.
 
 <p align="center">
   <img src="docs/screenshots/home.png" width="15%" alt="Home on the Calls page, with the Fitbit Air status chip, call switches and caller rules" />
   <img src="docs/screenshots/notifications.png" width="15%" alt="Notifications page with favourites and the all other notifications switch" />
-  <img src="docs/screenshots/rules.png" width="15%" alt="Notifications page scrolled to contact rules and app rules, with condition chips on a rule" />
+  <img src="docs/screenshots/rules.png" width="15%" alt="Notifications page scrolled to app rules and text rules, with condition chips on a rule" />
   <img src="docs/screenshots/settings.png" width="15%" alt="Settings tab with the buzz pattern, how often a ringing call buzzes and Do Not Disturb" />
   <img src="docs/screenshots/buzzes.png" width="15%" alt="Buzzes tab with Test buzz, the steps of the last buzz and recent buzzes" />
   <img src="docs/screenshots/onboarding.png" width="15%" alt="First-run setup checking Nearby devices, Bluetooth and pairing" />
@@ -31,8 +31,11 @@ Air Alerts is unofficial. It isn't made by, or affiliated with, Google or Fitbit
 - Favourite contacts: notifications from contacts you've starred always buzz, whatever the app.
 - Contact rules, matched by the sender's name in any app, so a WhatsApp message from one person can buzz or stay quiet.
 - App rules: set any app to buzz or stay quiet.
+- Text rules: set notifications to buzz or stay quiet by the words in their title, their message or either one. A rule matches when the text contains a word or is exactly that word, and case doesn't matter.
+- A text rule can have several words separated by commas, such as "urgent, ASAP", and any one of them is enough.
+- A text rule covers any app or just one, so Gmail emails with "Promotion" in the title can stay quiet.
 - All other notifications: one switch for anything your rules don't cover.
-- A contact rule wins, then favourites, then an app rule, then All other notifications.
+- A text rule wins, then a contact rule, then favourites, then an app rule, then All other notifications.
 
 **Settings**
 - The Settings tab has two sections, Buzz and Conditions. Both set defaults that apply to every rule.
@@ -82,7 +85,7 @@ Air Alerts is unofficial. It isn't made by, or affiliated with, Google or Fitbit
 | Notification access | See calls and notifications as they arrive, and know when a call stops ringing |
 | Contacts (optional) | Tell starred favourites and saved contacts from unknown numbers. Only names are looked up, on the phone |
 
-There is no internet permission, so the app can't send anything anywhere; the only thing that leaves the phone is Bluetooth messages to your Fitbit Air. No phone-state or call-log permission is used: calls are recognised from the calling app's own notification. Notification content isn't stored. Only the app's name and the time are kept for the Buzzes list, and the sender or caller's name is compared with your rules on the phone. Settings, rules, the last 30 buzzes, the steps of the last buzz, the last battery reading, the date the free trial started and whether the app is unlocked are stored on the phone only, and uninstalling removes them all. See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for the full policy.
+There is no internet permission, so the app can't send anything anywhere; the only thing that leaves the phone is Bluetooth messages to your Fitbit Air. No phone-state or call-log permission is used: calls are recognised from the calling app's own notification. Notification content isn't stored. Only the app's name and the time are kept for the Buzzes list, and the sender or caller's name and the notification's title and message are compared with your rules on the phone, then discarded. Settings, rules, the last 30 buzzes, the steps of the last buzz, the last battery reading, the date the free trial started and whether the app is unlocked are stored on the phone only, and uninstalling removes them all. See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for the full policy.
 
 ## How it works
 

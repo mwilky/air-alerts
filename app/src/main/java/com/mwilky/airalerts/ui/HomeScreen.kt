@@ -75,6 +75,9 @@ import com.mwilky.airalerts.Contacts
 import com.mwilky.airalerts.DefaultRow
 import com.mwilky.airalerts.QuietWindow
 import com.mwilky.airalerts.R
+import com.mwilky.airalerts.TextMatch
+import com.mwilky.airalerts.TextMatchField
+import com.mwilky.airalerts.TextRule
 import com.mwilky.airalerts.band.AirBand
 import com.mwilky.airalerts.band.BandBattery
 
@@ -277,7 +280,12 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
             onEditRow = { editing = "row:${it.name}" },
             onEditCaller = { editing = "caller:${it.id}" },
             onEditSender = { editing = "sender:${it.id}" },
-            onEditApp = { editing = "app:${it.packageName}" }
+            onEditApp = { editing = "app:${it.packageName}" },
+            onSaveTextRule = viewModel::saveTextRule,
+            onDeleteTextRule = { viewModel.deleteTextRule(it.id) },
+            // Saved once it has a word; until then the sheet keeps it.
+            onAddText = { editing = "text:${UUID.randomUUID()}" },
+            onEditText = { editing = "text:${it.id}" }
         ),
         problems = ProblemActions(
             onAllowNearby = { nearbyLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT) },
@@ -315,6 +323,13 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
             "app" -> settings.appRules.firstOrNull { it.packageName == id }?.let { rule ->
                 RuleConditionsSheet(rule.appName, rule.conditions, defaultWindow, { viewModel.saveAppRule(rule.copy(conditions = it)) }, close)
             }
+            "text" -> TextRuleSheet(
+                rule = settings.textRules.firstOrNull { it.id == id } ?: TextRule(id),
+                defaultWindow = defaultWindow,
+                onSave = viewModel::saveTextRule,
+                onDelete = viewModel::deleteTextRule,
+                onDismiss = close
+            )
         }
     }
 
@@ -719,7 +734,11 @@ private val previewSettings = AlertSettings(
     callUnknown = false,
     callerRules = listOf(ContactRule("1", "Mum"), ContactRule("2", "Work", buzz = false)),
     senderRules = listOf(ContactRule("3", "Sam")),
-    appRules = listOf(AppRule("com.whatsapp", "WhatsApp"), AppRule("com.instagram.android", "Instagram", buzz = false))
+    appRules = listOf(AppRule("com.whatsapp", "WhatsApp"), AppRule("com.instagram.android", "Instagram", buzz = false)),
+    textRules = listOf(
+        TextRule("4", TextMatch(TextMatchField.ANY, text = "urgent, ASAP")),
+        TextRule("5", TextMatch(text = "Promotion", packageName = "com.google.android.gm", appName = "Gmail"), buzz = false)
+    )
 )
 
 @Preview(showBackground = true, heightDp = 1400)
@@ -734,7 +753,7 @@ fun HomeScreenPreviewOn() {
     )
 }
 
-@Preview(showBackground = true, heightDp = 1600)
+@Preview(showBackground = true, heightDp = 2000)
 @Composable
 fun HomeScreenPreviewNotifications() {
     PreviewHome(HomeUiState(settings = previewSettings), initialPage = 1)

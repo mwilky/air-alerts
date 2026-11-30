@@ -33,6 +33,8 @@ data class AlertSettings(
     val notifOthers: Boolean = true,
     val senderRules: List<ContactRule> = emptyList(),
     val appRules: List<AppRule> = emptyList(),
+    /** Checked before every other notification rule, in the order they were added. */
+    val textRules: List<TextRule> = emptyList(),
     /** The Settings tab. Every rule buzzes with [buzzPattern] unless it has its own. */
     val buzzPattern: BuzzPattern = BuzzPattern.SINGLE,
     val ringSpeed: RingSpeed = RingSpeed.FAST,
@@ -102,6 +104,7 @@ class AlertStore(private val context: Context) {
             notifOthers = p[NOTIF_OTHERS] ?: true,
             senderRules = RuleJson.decodeContacts(p[SENDER_RULES]),
             appRules = RuleJson.decodeApps(p[APP_RULES]),
+            textRules = RuleJson.decodeTexts(p[TEXT_RULES]),
             buzzPattern = BuzzPattern.entries.firstOrNull { it.name == p[BUZZ_PATTERN] } ?: BuzzPattern.SINGLE,
             ringSpeed = RingSpeed.entries.firstOrNull { it.name == p[RING_SPEED] } ?: RingSpeed.FAST,
             dndQuiet = p[DND_QUIET] ?: true,
@@ -201,6 +204,17 @@ class AlertStore(private val context: Context) {
 
     suspend fun deleteAppRule(packageName: String) = context.dataStore.edit { p ->
         p[APP_RULES] = RuleJson.encodeApps(RuleJson.decodeApps(p[APP_RULES]).filterNot { it.packageName == packageName })
+    }
+
+    /** Replaces the rule with the same id, else adds it at the end; the list's order is match order. */
+    suspend fun saveTextRule(rule: TextRule) = context.dataStore.edit { p ->
+        val rules = RuleJson.decodeTexts(p[TEXT_RULES])
+        val i = rules.indexOfFirst { it.id == rule.id }
+        p[TEXT_RULES] = RuleJson.encodeTexts(if (i >= 0) rules.toMutableList().also { it[i] = rule } else rules + rule)
+    }
+
+    suspend fun deleteTextRule(id: String) = context.dataStore.edit { p ->
+        p[TEXT_RULES] = RuleJson.encodeTexts(RuleJson.decodeTexts(p[TEXT_RULES]).filterNot { it.id == id })
     }
 
     private suspend fun editContacts(key: Preferences.Key<String>, change: (List<ContactRule>) -> List<ContactRule>) =
@@ -319,6 +333,7 @@ class AlertStore(private val context: Context) {
         val NOTIF_OTHERS = booleanPreferencesKey("notif_others")
         val SENDER_RULES = stringPreferencesKey("sender_rules")
         val APP_RULES = stringPreferencesKey("app_rules")
+        val TEXT_RULES = stringPreferencesKey("text_rules")
         val BUZZ_PATTERN = stringPreferencesKey("buzz_pattern")
         val RING_SPEED = stringPreferencesKey("ring_speed")
         val DND_QUIET = booleanPreferencesKey("dnd_quiet")
