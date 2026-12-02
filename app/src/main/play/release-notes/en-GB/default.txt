@@ -1,6 +1,4 @@
-• New: text rules on the Notifications page. Notifications buzz or stay quiet by words in their title, their message or either one.
-• A rule matches when the text contains a word or is exactly that word. Case doesn't matter.
-• Several words with commas between them, such as "urgent, ASAP". Any one is enough.
-• Any app or just one, so Gmail emails with "Promotion" in the title can stay quiet.
-• Each has its own buzz pattern, Do Not Disturb and quiet hours.
-• Text rules are checked first.
+• New: Phone in use, on the Settings tab beside Do Not Disturb and quiet hours. Turn it on and nothing buzzes your Fitbit Air while your phone is unlocked with the screen on, as you're already looking at it.
+• Calls are included. A call on a locked phone still buzzes.
+• It's off to start with, so nothing changes until you turn it on.
+• Each rule can follow the Settings tab, always buzz while your phone is in use, or stay quiet while it's in use.
