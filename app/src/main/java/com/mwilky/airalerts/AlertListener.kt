@@ -1,5 +1,6 @@
 package com.mwilky.airalerts
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.Person
@@ -7,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Parcelable
 import android.os.Build
+import android.os.PowerManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
@@ -40,6 +42,9 @@ class AlertListener : NotificationListenerService() {
         // What Do Not Disturb hides, and whether it's on at all; the matching rule decides.
         val dndHidden = !ranking.matchesInterruptionFilter()
         val dndOn = currentInterruptionFilter.let { it != INTERRUPTION_FILTER_ALL && it != INTERRUPTION_FILTER_UNKNOWN }
+        // In use: the screen is on and unlocked as the notification arrives.
+        val phoneInUse = getSystemService(PowerManager::class.java).isInteractive &&
+            !getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
         var ringing: MutableStateFlow<Boolean>? = null
         val kind = if (isCall) {
@@ -84,7 +89,7 @@ class AlertListener : NotificationListenerService() {
                 } else null
             }
             val wanted = match != null && match.buzz &&
-                !conditionsBlock(match.conditions, settings, dndHidden, dndOn, currentMinutesOfWeek(), localeWeekendDays())
+                !conditionsBlock(match.conditions, settings, dndHidden, dndOn, phoneInUse, currentMinutesOfWeek(), localeWeekendDays())
             if (wanted) app.buzzer.request(AlertBuzzer.Trigger(kind, match.pattern(settings), appName, sbn.postTime, ringing))
         }
     }

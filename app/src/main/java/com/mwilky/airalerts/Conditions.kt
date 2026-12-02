@@ -7,8 +7,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
 
-// The Settings tab's conditions: Do Not Disturb and quiet hours, which every rule follows unless it
-// says otherwise. All pure Kotlin apart from the locale's weekend, so the JVM tests cover it.
+// The Settings tab's conditions: Do Not Disturb, the phone being in use and quiet hours, which every
+// rule follows unless it says otherwise. All pure Kotlin apart from the locale's weekend, so the JVM tests cover it.
 
 private const val DAY_MINUTES = 24 * 60
 private const val WEEK_MINUTES = 7 * DAY_MINUTES
@@ -24,6 +24,17 @@ enum class DndMode {
     }
 }
 
+/** A rule's setting for while the phone is in use (screen on and unlocked), as [DndMode]. */
+enum class InUseMode {
+    INHERIT, ALWAYS, SKIP;
+
+    fun blockedBy(globalEnabled: Boolean, inUse: Boolean): Boolean = when (this) {
+        ALWAYS -> false
+        SKIP -> inUse
+        INHERIT -> globalEnabled && inUse
+    }
+}
+
 /** A rule's quiet hours setting, as [DndMode]. */
 enum class QuietHoursMode {
     INHERIT, ALWAYS, SKIP;
@@ -36,21 +47,24 @@ enum class QuietHoursMode {
 }
 
 /**
- * A rule's or default row's own Do Not Disturb, quiet hours and buzz pattern settings. [quietStart]
- * and [quietEnd] (minutes from midnight) are its own quiet window, used only with [quiet] set to
- * SKIP; without one it uses the Settings tab's times. A null [pattern] follows the Settings tab's.
+ * A rule's or default row's own Do Not Disturb, in use, quiet hours and buzz pattern settings.
+ * [quietStart] and [quietEnd] (minutes from midnight) are its own quiet window, used only with
+ * [quiet] set to SKIP; without one it uses the Settings tab's times. A null [pattern] follows the
+ * Settings tab's.
  */
 data class RuleConditions(
     val dnd: DndMode = DndMode.INHERIT,
     val quiet: QuietHoursMode = QuietHoursMode.INHERIT,
     val quietStart: Int? = null,
     val quietEnd: Int? = null,
-    val pattern: BuzzPattern? = null
+    val pattern: BuzzPattern? = null,
+    val inUse: InUseMode = InUseMode.INHERIT
 ) {
-    val isDefault get() = dnd == DndMode.INHERIT && quiet == QuietHoursMode.INHERIT && pattern == null
+    val isDefault get() = dnd == DndMode.INHERIT && inUse == InUseMode.INHERIT && quiet == QuietHoursMode.INHERIT && pattern == null
 
     fun toJson(): JSONObject = JSONObject().apply {
         put("dnd", dnd.name)
+        put("inUse", inUse.name)
         put("quiet", quiet.name)
         quietStart?.let { put("quietStart", it) }
         quietEnd?.let { put("quietEnd", it) }
@@ -66,7 +80,8 @@ data class RuleConditions(
                 quiet = QuietHoursMode.entries.firstOrNull { it.name == json.optString("quiet") } ?: QuietHoursMode.INHERIT,
                 quietStart = if (json.has("quietStart")) json.optInt("quietStart") else null,
                 quietEnd = if (json.has("quietEnd")) json.optInt("quietEnd") else null,
-                pattern = BuzzPattern.entries.firstOrNull { it.name == json.optString("pattern") }
+                pattern = BuzzPattern.entries.firstOrNull { it.name == json.optString("pattern") },
+                inUse = InUseMode.entries.firstOrNull { it.name == json.optString("inUse") } ?: InUseMode.INHERIT
             )
         }
 
@@ -235,18 +250,21 @@ internal fun AlertSettings.quietWeek(weekendDays: Set<DayOfWeek>): List<QuietWin
  *
  * Following the Conditions tab, Do Not Disturb silences what it hides on the phone ([dndHidden]),
  * so calls and people it lets through still buzz. A rule set to stay quiet in Do Not Disturb does
- * so whenever it's on at all ([dndOn]), whatever it lets through.
+ * so whenever it's on at all ([dndOn]), whatever it lets through. [phoneInUse] is the screen being
+ * on and unlocked.
  */
 internal fun conditionsBlock(
     conditions: RuleConditions,
     settings: AlertSettings,
     dndHidden: Boolean,
     dndOn: Boolean,
+    phoneInUse: Boolean,
     nowWeekMinutes: Int,
     weekendDays: Set<DayOfWeek>
 ): Boolean {
     val dndActive = if (conditions.dnd == DndMode.SKIP) dndOn else dndHidden
     if (conditions.dnd.blockedBy(settings.dndQuiet, dndActive)) return true
+    if (conditions.inUse.blockedBy(settings.inUseQuiet, phoneInUse)) return true
     return quietHoursBlocked(
         conditions.quiet,
         settings.quietHours,

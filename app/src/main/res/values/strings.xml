@@ -114,6 +114,8 @@
     <string name="conditions_defaults_desc">These apply to every rule. Each rule can override them in its own settings.</string>
     <string name="conditions_dnd_title">Do Not Disturb</string>
     <string name="conditions_dnd_desc">Anything Do Not Disturb silences on your phone doesn\'t buzz your Fitbit Air.</string>
+    <string name="conditions_in_use_title">Phone in use</string>
+    <string name="conditions_in_use_desc">Nothing buzzes while your phone is unlocked with the screen on.</string>
     <string name="conditions_quiet_hours_title">Quiet hours</string>
     <string name="conditions_quiet_hours_desc">Nothing buzzes between the times you set.</string>
     <string name="conditions_quiet_hours_every_day">Every day</string>
@@ -131,6 +133,7 @@
 
     <!-- Rule conditions editor -->
     <string name="editor_dnd_title">Do Not Disturb</string>
+    <string name="editor_in_use_title">Phone in use</string>
     <string name="editor_quiet_title">Quiet hours</string>
     <string name="editor_mode_default">Default</string>
     <string name="editor_mode_always">Always buzz</string>
@@ -138,6 +141,9 @@
     <string name="editor_dnd_desc_default">Follows the Do Not Disturb setting on the Settings tab.</string>
     <string name="editor_dnd_desc_always">Buzzes even while Do Not Disturb is on.</string>
     <string name="editor_dnd_desc_skip">Stays quiet whenever Do Not Disturb is on, even if the Settings tab allows it.</string>
+    <string name="editor_in_use_desc_default">Follows the Phone in use setting on the Settings tab.</string>
+    <string name="editor_in_use_desc_always">Buzzes even while your phone is in use.</string>
+    <string name="editor_in_use_desc_skip">Stays quiet while your phone is in use, even if this is off on the Settings tab.</string>
     <string name="editor_quiet_desc_default">Follows quiet hours on the Settings tab.</string>
     <string name="editor_quiet_desc_always">Buzzes even during quiet hours.</string>
     <string name="editor_quiet_desc_skip">Stays quiet between the times below, even if quiet hours are off on the Settings tab.</string>
@@ -173,6 +179,8 @@
     <string name="chip_pattern_long">Long buzz</string>
     <string name="chip_dnd_always">Buzzes in DND</string>
     <string name="chip_dnd_skip">Quiet in DND</string>
+    <string name="chip_in_use_always">Buzzes while in use</string>
+    <string name="chip_in_use_skip">Quiet while in use</string>
     <string name="chip_quiet_always">Buzzes in quiet hours</string>
     <string name="chip_quiet_skip">Quiet in quiet hours</string>
 

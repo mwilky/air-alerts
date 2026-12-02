@@ -88,6 +88,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun setBuzzPattern(pattern: BuzzPattern) = viewModelScope.launch { app.store.setBuzzPattern(pattern) }
     fun setRingSpeed(speed: RingSpeed) = viewModelScope.launch { app.store.setRingSpeed(speed) }
     fun setDndQuiet(value: Boolean) = viewModelScope.launch { app.store.setDndQuiet(value) }
+    fun setInUseQuiet(value: Boolean) = viewModelScope.launch { app.store.setInUseQuiet(value) }
     fun setQuietHours(value: Boolean) = viewModelScope.launch { app.store.setQuietHours(value) }
     fun setQuietWindow(start: Int, end: Int) = viewModelScope.launch { app.store.setQuietWindow(start, end) }
     fun setQuietRepeat(repeat: QuietHoursRepeat) = viewModelScope.launch { app.store.setQuietRepeat(repeat) }

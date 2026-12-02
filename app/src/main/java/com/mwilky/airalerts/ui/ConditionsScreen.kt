@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mwilky.airalerts.AlertSettings
 import com.mwilky.airalerts.DndMode
+import com.mwilky.airalerts.InUseMode
 import com.mwilky.airalerts.QuietHoursMode
 import com.mwilky.airalerts.QuietHoursRepeat
 import com.mwilky.airalerts.QuietHoursSchedule
@@ -49,6 +50,7 @@ data class ConditionsActions(
     val onTryPattern: (BuzzPattern) -> Unit = {},
     val onChangeRingSpeed: (RingSpeed) -> Unit = {},
     val onToggleDnd: (Boolean) -> Unit = {},
+    val onToggleInUse: (Boolean) -> Unit = {},
     val onToggleQuietHours: (Boolean) -> Unit = {},
     val onChangeWindow: (start: Int, end: Int) -> Unit = { _, _ -> },
     val onChangeRepeat: (QuietHoursRepeat) -> Unit = {},
@@ -57,8 +59,8 @@ data class ConditionsActions(
 )
 
 /**
- * The Settings tab: the buzz pattern, Do Not Disturb and quiet hours, which every rule follows unless
- * it overrides them.
+ * The Settings tab: the buzz pattern, Do Not Disturb, the phone being in use and quiet hours, which
+ * every rule follows unless it overrides them.
  */
 @Composable
 fun ConditionsScreen(viewModel: HomeViewModel = viewModel()) {
@@ -71,6 +73,7 @@ fun ConditionsScreen(viewModel: HomeViewModel = viewModel()) {
             onTryPattern = viewModel::tryPattern,
             onChangeRingSpeed = viewModel::setRingSpeed,
             onToggleDnd = viewModel::setDndQuiet,
+            onToggleInUse = viewModel::setInUseQuiet,
             onToggleQuietHours = viewModel::setQuietHours,
             onChangeWindow = viewModel::setQuietWindow,
             onChangeRepeat = viewModel::setQuietRepeat,
@@ -173,7 +176,7 @@ fun ConditionsContent(settings: AlertSettings, actions: ConditionsActions, canTr
             Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                 SwitchRow(
                     index = 0,
-                    count = 2,
+                    count = 3,
                     title = stringResource(R.string.conditions_dnd_title),
                     description = stringResource(R.string.conditions_dnd_desc),
                     checked = settings.dndQuiet,
@@ -181,7 +184,15 @@ fun ConditionsContent(settings: AlertSettings, actions: ConditionsActions, canTr
                 )
                 SwitchRow(
                     index = 1,
-                    count = 2,
+                    count = 3,
+                    title = stringResource(R.string.conditions_in_use_title),
+                    description = stringResource(R.string.conditions_in_use_desc),
+                    checked = settings.inUseQuiet,
+                    onCheckedChange = actions.onToggleInUse
+                )
+                SwitchRow(
+                    index = 2,
+                    count = 3,
                     title = stringResource(R.string.conditions_quiet_hours_title),
                     description = stringResource(R.string.conditions_quiet_hours_desc),
                     checked = settings.quietHours,
@@ -394,8 +405,8 @@ private fun QuietDayRow(
 }
 
 /**
- * A rule's or default row's own Do Not Disturb, quiet hours and buzz pattern settings, saved as they
- * change. Staying quiet in quiet hours brings its own times, starting from the Settings tab's.
+ * A rule's or default row's own Do Not Disturb, in use, quiet hours and buzz pattern settings, saved
+ * as they change. Staying quiet in quiet hours brings its own times, starting from the Settings tab's.
  * [header] sits under the title, for settings only one kind of rule has (a text rule's words).
  */
 @Composable
@@ -438,6 +449,19 @@ fun RuleConditionsSheet(
                 options = DndMode.entries.zip(modes),
                 selected = conditions.dnd,
                 onSelect = { onChange(conditions.copy(dnd = it)) }
+            )
+            ChoiceGroup(
+                title = stringResource(R.string.editor_in_use_title),
+                description = stringResource(
+                    when (conditions.inUse) {
+                        InUseMode.INHERIT -> R.string.editor_in_use_desc_default
+                        InUseMode.ALWAYS -> R.string.editor_in_use_desc_always
+                        InUseMode.SKIP -> R.string.editor_in_use_desc_skip
+                    }
+                ),
+                options = InUseMode.entries.zip(modes),
+                selected = conditions.inUse,
+                onSelect = { onChange(conditions.copy(inUse = it)) }
             )
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ChoiceGroup(

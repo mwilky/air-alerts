@@ -42,13 +42,15 @@ Air Alerts is unofficial. It isn't made by, or affiliated with, Google or Fitbit
 - Buzz pattern: Quick is one quick buzz, two short taps close together, and is the one to start with. Repeat is the quick buzz twice, with a short pause between. Long is a longer buzz, one long pulse, then a short one.
 - A Try this buzz button sends one buzz with the pattern you've picked.
 - While a call rings: a ringing call buzzes every 1 s (to start with), 1.5 s or 2 s until it's answered or stops ringing.
-- Conditions are Do Not Disturb and quiet hours.
+- Conditions are Do Not Disturb, Phone in use and quiet hours.
 - Do Not Disturb, on to start with: anything Do Not Disturb silences on your phone doesn't buzz your Fitbit Air. People and apps that Do Not Disturb lets through still buzz. Turn it off and Do Not Disturb doesn't affect buzzes.
+- Phone in use, off to start with: nothing buzzes while your phone is unlocked with the screen on, because you're already looking at it. That includes calls. A call on a locked phone still buzzes.
 - Quiet hours, off to start with: nothing buzzes between the times you set. The hours can run overnight.
 - Quiet hours can be the same every day, differ at weekends (weekend days follow your region) or be set for each day, and any day can have none.
 - Tap any rule or switch on the Calls or Notifications page, including favourites, all other contacts, unknown numbers and all other notifications, to give it its own buzz pattern and conditions.
 - For the buzz pattern, a rule can follow the Settings tab or use Quick, Repeat or Long.
 - For Do Not Disturb, a rule can follow the Settings tab, always buzz even in Do Not Disturb, or stay quiet whenever Do Not Disturb is on, even for things it lets through.
+- For Phone in use, a rule can follow the Settings tab, always buzz even while your phone is in use, or stay quiet while your phone is in use even if the Settings switch is off.
 - For quiet hours, a rule can follow the Settings tab, always buzz even in quiet hours, or stay quiet during its own hours.
 - Rules with their own buzz pattern or conditions show small chips under them saying so. The switch on each row sets whether it buzzes or stays quiet.
 

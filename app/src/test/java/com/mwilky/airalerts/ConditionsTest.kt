@@ -28,6 +28,28 @@ class DndModeTest {
     }
 }
 
+class InUseModeTest {
+
+    @Test
+    fun inheritBlocksOnlyWhenGlobalAndInUse() {
+        assertTrue(InUseMode.INHERIT.blockedBy(globalEnabled = true, inUse = true))
+        assertFalse(InUseMode.INHERIT.blockedBy(globalEnabled = true, inUse = false))
+        assertFalse(InUseMode.INHERIT.blockedBy(globalEnabled = false, inUse = true))
+    }
+
+    @Test
+    fun alwaysNeverBlocks() {
+        assertFalse(InUseMode.ALWAYS.blockedBy(globalEnabled = true, inUse = true))
+        assertFalse(InUseMode.ALWAYS.blockedBy(globalEnabled = false, inUse = false))
+    }
+
+    @Test
+    fun skipBlocksWheneverThePhoneIsInUse() {
+        assertTrue(InUseMode.SKIP.blockedBy(globalEnabled = false, inUse = true))
+        assertFalse(InUseMode.SKIP.blockedBy(globalEnabled = true, inUse = false))
+    }
+}
+
 class QuietHoursModeTest {
 
     @Test
@@ -145,8 +167,14 @@ class ConditionsBlockTest {
     private val noon = DayOfWeek.MONDAY.ordinal * 24 * 60 + 12 * 60
     private val settings = AlertSettings(quietHours = true)
 
-    private fun blocks(c: RuleConditions, s: AlertSettings = settings, hidden: Boolean = false, on: Boolean = false, now: Int = noon) =
-        conditionsBlock(c, s, hidden, on, now, satSun)
+    private fun blocks(
+        c: RuleConditions,
+        s: AlertSettings = settings,
+        hidden: Boolean = false,
+        on: Boolean = false,
+        inUse: Boolean = false,
+        now: Int = noon
+    ) = conditionsBlock(c, s, hidden, on, inUse, now, satSun)
 
     @Test
     fun followingTheTabDndSilencesOnlyWhatItHides() {
@@ -165,6 +193,22 @@ class ConditionsBlockTest {
     }
 
     @Test
+    fun inUseIsOffByDefaultAndFollowsTheTab() {
+        // Off unless switched on, so nothing changes for anyone who had the app before.
+        assertFalse(blocks(RuleConditions(), inUse = true))
+        val on = settings.copy(inUseQuiet = true)
+        assertTrue(blocks(RuleConditions(), s = on, inUse = true))
+        assertFalse(blocks(RuleConditions(), s = on, inUse = false))
+    }
+
+    @Test
+    fun aRuleCanBuzzThroughOrStayQuietWhileInUse() {
+        assertFalse(blocks(RuleConditions(inUse = InUseMode.ALWAYS), s = settings.copy(inUseQuiet = true), inUse = true))
+        assertTrue(blocks(RuleConditions(inUse = InUseMode.SKIP), inUse = true))
+        assertFalse(blocks(RuleConditions(inUse = InUseMode.SKIP), inUse = false))
+    }
+
+    @Test
     fun quietHoursFollowTheTabUnlessTheRuleSaysOtherwise() {
         assertTrue(blocks(RuleConditions(), now = night))
         assertFalse(blocks(RuleConditions(), now = noon))
@@ -177,6 +221,11 @@ class ConditionsBlockTest {
         val c = RuleConditions(DndMode.SKIP, QuietHoursMode.SKIP, 21 * 60, 6 * 60)
         assertEquals(c, RuleConditions.fromJson(c.toJson().toString()))
         assertEquals(RuleConditions(), RuleConditions.fromJson("not json"))
+        val inUse = RuleConditions(inUse = InUseMode.SKIP)
+        assertEquals(inUse, RuleConditions.fromJson(inUse.toJson().toString()))
+        assertFalse(inUse.isDefault)
+        // Saved before the in use setting existed: it follows the Settings tab.
+        assertEquals(c, RuleConditions.fromJson("""{"dnd":"SKIP","quiet":"SKIP","quietStart":1260,"quietEnd":360}"""))
         val rules = listOf(ContactRule("a", "Mum", conditions = c), ContactRule("b", "Work"))
         assertEquals(rules, RuleJson.decodeContacts(RuleJson.encodeContacts(rules)))
         assertFalse(RuleJson.encodeContacts(listOf(ContactRule("b", "Work"))).contains("when"))

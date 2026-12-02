@@ -38,8 +38,9 @@ Everything is free for 30 days. After that the buzzes stop until you unlock it w
 * Buzz pattern: Quick (two short taps close together, the one it starts with), Repeat (the quick buzz twice, with a short pause between) or Long (one long pulse, then a short one). A Try this buzz button lets you feel the one you've picked.
 * While a call rings: how often a ringing call buzzes again, every 1, 1.5 or 2 seconds.
 * Do Not Disturb: anything it silences on your phone doesn't buzz your Fitbit Air, and the people and apps it lets through still do. You can turn that off.
+* Phone in use: turn it on and nothing buzzes, calls included, while your phone is unlocked with the screen on, since you're already looking at it. A call on a locked phone still buzzes.
 * Quiet hours: nothing buzzes between the times you set. They can run overnight, differ at weekends, or be set day by day.
-* Tap any rule to give it its own buzz pattern, so you can tell who it is by feel, and its own answer for Do Not Disturb and quiet hours: always buzz, or stay quiet whenever Do Not Disturb is on or during its own hours.
+* Tap any rule to give it its own buzz pattern, so you can tell who it is by feel, and its own answer for Do Not Disturb, Phone in use and quiet hours: always buzz, or stay quiet whenever Do Not Disturb is on, while your phone is in use or during its own hours.
 
 **Other bits**
 

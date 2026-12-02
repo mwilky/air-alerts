@@ -40,11 +40,13 @@ data class AlertSettings(
     val ringSpeed: RingSpeed = RingSpeed.FAST,
     /** Do Not Disturb starts on: what it silences on the phone doesn't buzz. */
     val dndQuiet: Boolean = true,
+    /** Off to start: nothing buzzes while the phone's screen is on and unlocked. */
+    val inUseQuiet: Boolean = false,
     val quietHours: Boolean = false,
     val quietStart: Int = 22 * 60,
     val quietEnd: Int = 7 * 60,
     val quietSchedule: QuietHoursSchedule = QuietHoursSchedule(),
-    /** Each default row's own Do Not Disturb and quiet hours settings. */
+    /** Each default row's own Do Not Disturb, in use and quiet hours settings. */
     val callFavouritesWhen: RuleConditions = RuleConditions(),
     val callContactsWhen: RuleConditions = RuleConditions(),
     val callUnknownWhen: RuleConditions = RuleConditions(),
@@ -108,6 +110,7 @@ class AlertStore(private val context: Context) {
             buzzPattern = BuzzPattern.entries.firstOrNull { it.name == p[BUZZ_PATTERN] } ?: BuzzPattern.SINGLE,
             ringSpeed = RingSpeed.entries.firstOrNull { it.name == p[RING_SPEED] } ?: RingSpeed.FAST,
             dndQuiet = p[DND_QUIET] ?: true,
+            inUseQuiet = p[IN_USE_QUIET] ?: false,
             quietHours = p[QUIET_HOURS] ?: false,
             quietStart = p[QUIET_START] ?: 22 * 60,
             quietEnd = p[QUIET_END] ?: 7 * 60,
@@ -171,6 +174,7 @@ class AlertStore(private val context: Context) {
     suspend fun setBuzzPattern(pattern: BuzzPattern) = context.dataStore.edit { it[BUZZ_PATTERN] = pattern.name }
     suspend fun setRingSpeed(speed: RingSpeed) = context.dataStore.edit { it[RING_SPEED] = speed.name }
     suspend fun setDndQuiet(value: Boolean) = context.dataStore.edit { it[DND_QUIET] = value }
+    suspend fun setInUseQuiet(value: Boolean) = context.dataStore.edit { it[IN_USE_QUIET] = value }
     suspend fun setQuietHours(value: Boolean) = context.dataStore.edit { it[QUIET_HOURS] = value }
 
     /** Every day's window, or the weekdays' when weekends differ. */
@@ -337,6 +341,7 @@ class AlertStore(private val context: Context) {
         val BUZZ_PATTERN = stringPreferencesKey("buzz_pattern")
         val RING_SPEED = stringPreferencesKey("ring_speed")
         val DND_QUIET = booleanPreferencesKey("dnd_quiet")
+        val IN_USE_QUIET = booleanPreferencesKey("in_use_quiet")
         val QUIET_HOURS = booleanPreferencesKey("quiet_hours")
         val QUIET_START = intPreferencesKey("quiet_start")
         val QUIET_END = intPreferencesKey("quiet_end")

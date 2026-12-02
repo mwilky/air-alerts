@@ -68,6 +68,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
+import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ToggleButton
@@ -77,6 +78,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.mwilky.airalerts.DndMode
+import com.mwilky.airalerts.InUseMode
 import com.mwilky.airalerts.QuietHoursMode
 import com.mwilky.airalerts.RuleConditions
 import com.mwilky.airalerts.band.BuzzPattern
@@ -331,6 +333,11 @@ fun ConditionChips(conditions: RuleConditions, modifier: Modifier = Modifier) {
             DndMode.INHERIT -> Unit
             DndMode.ALWAYS -> add(Triple(Icons.Rounded.DoNotDisturbOn, R.string.chip_dnd_always, true))
             DndMode.SKIP -> add(Triple(Icons.Rounded.DoNotDisturbOn, R.string.chip_dnd_skip, false))
+        }
+        when (conditions.inUse) {
+            InUseMode.INHERIT -> Unit
+            InUseMode.ALWAYS -> add(Triple(Icons.Rounded.Smartphone, R.string.chip_in_use_always, true))
+            InUseMode.SKIP -> add(Triple(Icons.Rounded.Smartphone, R.string.chip_in_use_skip, false))
         }
         when (conditions.quiet) {
             QuietHoursMode.INHERIT -> Unit
