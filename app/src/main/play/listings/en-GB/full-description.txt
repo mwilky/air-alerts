@@ -26,24 +26,24 @@ NOTIFICATIONS
 SETTINGS
 The Settings tab sets defaults for every rule.
 • Buzz pattern: Quick (two short taps close together), Repeat (Quick twice with a short pause) or Long (one long pulse then a short one)
-• Try this buzz sends the pattern you've picked
 • Do Not Disturb: what it silences on your phone doesn't buzz your Fitbit Air. People and apps it lets through still buzz
 • Phone in use: turn it on and nothing buzzes, calls included, while your phone is unlocked with the screen on
 • Quiet hours: nothing buzzes between the times you set, overnight if you like. Set them the same every day, different at weekends or day by day
 • Tap any rule for its own buzz pattern and conditions: always buzz, or stay quiet whenever Do Not Disturb is on, while your phone is in use or during its own hours
 
 AT A GLANCE
-• A chip on Home shows your Fitbit Air's state and battery level. Tap it for when it last buzzed and a Test buzz button
+• A chip on Home shows your Fitbit Air's state and battery level. Tap it for when it last buzzed, Test buzz and Pause buzzes
+• Pause buzzes: for 1 hour, for 3 hours or until you resume. Calls and notifications don't buzz while paused
+• A Pause buzzes Quick Settings tile: one tap pauses for an hour, another resumes
 • Calls and Notifications each have an on/off switch
-• The Buzzes tab has a Test buzz button, each step of the last buzz with how long it took, and recent buzzes, and misses with the reason
+• The Buzzes tab shows each step of the last buzz with how long it took, and recent buzzes and misses with the reason
 
 HOW IT WORKS
-The Fitbit Air has no buzz command for other apps, and Google Health uses its one secure Bluetooth connection. For each buzz, Air Alerts borrows it for a few seconds, changes the band's buzz-strength setting and changes it back, then hands it back to Google Health, which keeps syncing as normal. The band buzzes when that setting changes, so each pattern is made from those changes, at the strength set in Google Health. Nothing is changed permanently.
+The Fitbit Air has no buzz command for other apps, and Google Health uses its one secure Bluetooth connection. For each buzz, Air Alerts borrows it for a few seconds, changes the band's buzz-strength setting and changes it back, then hands it back to Google Health, which keeps syncing as normal. The band buzzes when that setting changes, so each pattern is made from those changes, at the strength set in Google Health.
 
 GOOD TO KNOW
 • A buzz usually lands two to seven seconds after the notification
 • A buzz is sometimes missed when Google Health is using the connection. The Buzzes tab says when and why
-• Air Alerts never scans, and only connects to the Fitbit Air paired with your phone
 
 SETUP
 Setup walks you through the permissions and ends with a test buzz.
