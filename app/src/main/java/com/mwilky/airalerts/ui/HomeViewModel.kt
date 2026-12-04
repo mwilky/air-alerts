@@ -13,6 +13,8 @@ import com.mwilky.airalerts.AppRule
 import com.mwilky.airalerts.ContactRule
 import com.mwilky.airalerts.DefaultRow
 import com.mwilky.airalerts.Licensing
+import com.mwilky.airalerts.PauseLength
+import com.mwilky.airalerts.PauseTileService
 import com.mwilky.airalerts.QuietHoursRepeat
 import com.mwilky.airalerts.QuietWindow
 import com.mwilky.airalerts.RingSpeed
@@ -22,10 +24,15 @@ import java.time.DayOfWeek
 import com.mwilky.airalerts.band.BandBattery
 import com.mwilky.airalerts.band.BuzzPattern
 import com.mwilky.airalerts.band.BuzzRun
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 
 data class HomeUiState(
@@ -36,11 +43,24 @@ data class HomeUiState(
     val battery: BandBattery? = null,
     val checkingBattery: Boolean = false,
     /** The free trial or unlock; null in previews that don't show it. */
-    val licence: Licensing.Status? = null
+    val licence: Licensing.Status? = null,
+    /** Whether [AlertSettings.pausedUntil] is still ahead; turns false by itself when a timed pause runs out. */
+    val paused: Boolean = false
 )
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as AirAlertsApp
+
+    /** True while paused, and false again the moment a timed pause runs out. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val paused = app.store.settings.map { it.pausedUntil }.distinctUntilChanged().transformLatest { until ->
+        val left = until - System.currentTimeMillis()
+        emit(left > 0)
+        if (left > 0 && until != PauseLength.UNTIL_RESUMED_MILLIS) {
+            delay(left)
+            emit(false)
+        }
+    }
 
     val uiState: StateFlow<HomeUiState> = combine(
         app.store.settings,
@@ -57,6 +77,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         state.copy(checkingBattery = checking)
     }.combine(app.licensing.status) { state, licence ->
         state.copy(licence = licence)
+    }.combine(paused) { state, paused ->
+        state.copy(paused = paused)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     /** On the app's scope, so leaving the screen doesn't cut the band session short. */
@@ -73,6 +95,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun tryPattern(pattern: BuzzPattern) = app.buzzer.request(AlertBuzzer.Trigger(AlertKind.TEST, pattern))
+
+    fun pause(length: PauseLength) = setPausedUntil(length.untilFrom(System.currentTimeMillis()))
+    fun resume() = setPausedUntil(0)
+
+    private fun setPausedUntil(millis: Long) = viewModelScope.launch {
+        app.store.setPausedUntil(millis)
+        PauseTileService.refresh(app)
+    }
 
     fun buy(activity: Activity) = app.licensing.purchase(activity)
 

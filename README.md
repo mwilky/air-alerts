@@ -56,14 +56,17 @@ Air Alerts is unofficial. It isn't made by, or affiliated with, Google or Fitbit
 
 **Home**
 - Calls and Notifications pages, each with its own on/off switch. Both start off, and rules are kept while a page is off.
-- A status chip beside the Calls and Notifications switcher shows your Fitbit Air's state and battery level. Tap it for a status card with when it last buzzed, the battery level and a Test buzz button, which uses the Settings tab's buzz pattern.
+- A status chip beside the Calls and Notifications switcher shows your Fitbit Air's state and battery level. Tap it for a status card with when it last buzzed, the battery level, a Test buzz button, which uses the Settings tab's buzz pattern, and a Pause buzzes button under it.
 - The battery level is read whenever you open Home, at most once a minute, by borrowing the band's channel for a few seconds.
 - If something is stopping buzzes, such as Bluetooth being off, a permission being revoked or no Fitbit Air being paired, a card on Home says what and how to fix it.
+- Pause buzzes: pause for 1 hour, for 3 hours or until you resume. While buzzes are paused, calls and notifications don't buzz your Fitbit Air. Test buzz and Try this buzz still work.
+- A Buzzes paused card at the top of Home says until when and has a Resume button, and the status chip shows Paused. A timed pause ends by itself.
+- A Pause buzzes Quick Settings tile: one tap pauses for an hour, another tap resumes, and the tile shows until when.
 
 **Buzzes**
 - A Test buzz button that sends one buzz, with the Settings tab's pattern, to check everything is working.
 - Each step of the last buzz, whether it was a test, a call or a notification, with how long it took: connected to your Fitbit Air, your Fitbit Air answered, secure connection set up, buzz sent and confirmed, connection given back to Google Health.
-- A list of recent buzzes and misses, with the reason for each miss.
+- A list of recent buzzes and misses, with the reason for each miss. Calls and notifications that arrive while buzzes are paused aren't listed.
 
 **Setup**
 - First-run setup walks through Nearby devices, Bluetooth, pairing, notification access and the optional Contacts permission, then finishes with a test buzz.

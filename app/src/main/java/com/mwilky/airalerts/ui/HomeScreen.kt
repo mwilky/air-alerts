@@ -73,6 +73,7 @@ import com.mwilky.airalerts.AppRule
 import com.mwilky.airalerts.ContactRule
 import com.mwilky.airalerts.Contacts
 import com.mwilky.airalerts.DefaultRow
+import com.mwilky.airalerts.PauseLength
 import com.mwilky.airalerts.QuietWindow
 import com.mwilky.airalerts.R
 import com.mwilky.airalerts.TextMatch
@@ -296,7 +297,9 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
             onAllowContacts = askContacts
         ),
         onTestBuzz = viewModel::testBuzz,
-        onBuy = { activity?.let(viewModel::buy) }
+        onBuy = { activity?.let(viewModel::buy) },
+        onPause = viewModel::pause,
+        onResume = viewModel::resume
     )
 
     editing?.let { target ->
@@ -384,6 +387,8 @@ fun HomeContent(
     problems: ProblemActions,
     onTestBuzz: () -> Unit = {},
     onBuy: () -> Unit = {},
+    onPause: (PauseLength) -> Unit = {},
+    onResume: () -> Unit = {},
     initialPage: Int = 0
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -413,7 +418,7 @@ fun HomeContent(
                 onSelect = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
                 // A Bluetooth, Nearby devices or pairing problem below takes the chip's place.
                 trailing = if (environment.canBuzz) {
-                    { BandChip(state.activity.firstOrNull(), state.battery, state.checkingBattery, state.busy, onTestBuzz) }
+                    { BandChip(state.activity.firstOrNull(), state.battery, state.checkingBattery, state.busy, state.paused, onTestBuzz, onPause, onResume) }
                 } else null
             )
             // The cards and pages sit on a sheet below the header with the tabs strip.
@@ -429,6 +434,7 @@ fun HomeContent(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     ProblemCard(environment, state.settings, problems)
+                    if (state.paused) PausedCard(state.settings.pausedUntil, onResume)
                     state.licence?.takeIf { !it.purchased }?.let { LicenseCard(it, onBuy) }
                     // Empty, so the gap above the pages only appears under a card.
                     Spacer(Modifier)
@@ -510,8 +516,42 @@ private fun ContactsCard(onAllow: () -> Unit) {
 }
 
 /**
- * Your Fitbit Air at a glance, at the end of the page toggle: ready (or grey after a missed buzz)
- * and its battery. A tap pops the full status card out beneath it, with a Test buzz.
+ * Buzzes are paused, by choice, so neutral like a missed buzz rather than red. Says until when,
+ * with a Resume.
+ */
+@Composable
+private fun PausedCard(pausedUntil: Long, onResume: () -> Unit) {
+    val context = LocalContext.current
+    val c = MaterialTheme.colorScheme
+    ExpressiveStatusCard(
+        title = stringResource(R.string.pause_card_title),
+        subtitle = if (pausedUntil == PauseLength.UNTIL_RESUMED_MILLIS) {
+            stringResource(R.string.pause_card_desc_resumed)
+        } else {
+            stringResource(R.string.pause_card_desc_until, clockTime(context, pausedUntil))
+        },
+        icon = Icons.Rounded.NotificationsPaused,
+        statusText = stringResource(R.string.pause_status),
+        accentColor = c.onSurfaceVariant,
+        containerColor = c.surfaceVariant,
+        contentColor = c.onSurfaceVariant,
+        bottomAction = {
+            Button(
+                onClick = onResume,
+                modifier = Modifier.fillMaxWidth(),
+                shapes = ButtonDefaults.shapes(),
+                colors = ButtonDefaults.buttonColors(containerColor = c.onSurfaceVariant, contentColor = c.surfaceVariant)
+            ) {
+                ButtonLabel(Icons.Rounded.PlayArrow, stringResource(R.string.pause_resume_btn))
+            }
+        }
+    )
+}
+
+/**
+ * Your Fitbit Air at a glance, at the end of the page toggle: ready (or grey after a missed buzz
+ * or while paused) and its battery. A tap pops the full status card out beneath it, with a Test
+ * buzz and Pause.
  */
 @Composable
 private fun BandChip(
@@ -519,12 +559,15 @@ private fun BandChip(
     battery: BandBattery?,
     checkingBattery: Boolean,
     busy: Boolean,
-    onTestBuzz: () -> Unit
+    paused: Boolean,
+    onTestBuzz: () -> Unit,
+    onPause: (PauseLength) -> Unit,
+    onResume: () -> Unit
 ) {
-    val ok = latest == null || latest.buzzed
+    val ok = !paused && (latest == null || latest.buzzed)
     val accent = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     val name = stringResource(R.string.band_title)
-    val status = stringResource(R.string.band_status_ready)
+    val status = stringResource(if (paused) R.string.pause_status else R.string.band_status_ready)
     var open by rememberSaveable { mutableStateOf(false) }
     Box {
         BandChipPill(accent, battery, checkingBattery, label = "$name, $status", onClick = { open = true })
@@ -551,24 +594,38 @@ private fun BandChip(
                     .padding(horizontal = 16.dp, vertical = 8.dp)
                     .widthIn(max = 340.dp)
             ) {
-                BandStatusCard(latest, battery, checkingBattery, busy, onTestBuzz)
+                // Closes once paused or resumed, so the card below the tabs shows the change.
+                BandStatusCard(
+                    latest, battery, checkingBattery, busy, paused, onTestBuzz,
+                    onPause = {
+                        open = false
+                        onPause(it)
+                    },
+                    onResume = {
+                        open = false
+                        onResume()
+                    }
+                )
             }
         }
     }
 }
 
-/** The status card the chip opens: how the last buzz went, the battery, and a Test buzz. */
+/** The status card the chip opens: how the last buzz went, the battery, a Test buzz and Pause. */
 @Composable
 private fun BandStatusCard(
     latest: ActivityEntry?,
     battery: BandBattery?,
     checkingBattery: Boolean,
     busy: Boolean,
-    onTestBuzz: () -> Unit
+    paused: Boolean,
+    onTestBuzz: () -> Unit,
+    onPause: (PauseLength) -> Unit,
+    onResume: () -> Unit
 ) {
     val context = LocalContext.current
     val title = stringResource(R.string.band_title)
-    val status = stringResource(R.string.band_status_ready)
+    val status = stringResource(if (paused) R.string.pause_status else R.string.band_status_ready)
     val trailing: (@Composable () -> Unit)? =
         if (battery != null || checkingBattery) ({ BatteryBadge(battery, checkingBattery) }) else null
     val testButton: @Composable () -> Unit = {
@@ -587,7 +644,14 @@ private fun BandStatusCard(
             }
         }
     }
-    if (latest == null || latest.buzzed) {
+    // Under Test buzz, as the pop-out is too narrow for both side by side.
+    val buttons: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            testButton()
+            PauseButton(paused, onPause, onResume)
+        }
+    }
+    if (!paused && (latest == null || latest.buzzed)) {
         StandardDiagnosticCard(
             title = title,
             subtitle = if (latest == null) {
@@ -599,21 +663,60 @@ private fun BandStatusCard(
             statusText = status,
             isOk = true,
             trailing = trailing,
-            bottomAction = testButton
+            bottomAction = buttons
         )
     } else {
-        // A missed buzz is often Google Health busy with the band, so neutral rather than red.
+        // A missed buzz is often Google Health busy with the band, and a pause is your choice, so
+        // neutral rather than red.
         ExpressiveStatusCard(
             title = title,
-            subtitle = stringResource(R.string.band_last_failed, clockTime(context, latest.atMillis), errorText(latest.error, latest.detail)),
+            subtitle = when {
+                latest == null -> stringResource(R.string.home_band_never_buzzed)
+                latest.buzzed -> stringResource(R.string.band_last_buzz, clockTime(context, latest.atMillis))
+                else -> stringResource(R.string.band_last_failed, clockTime(context, latest.atMillis), errorText(latest.error, latest.detail))
+            },
             icon = Icons.Rounded.Watch,
             statusText = status,
             accentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             trailing = trailing,
-            bottomAction = testButton
+            bottomAction = buttons
         )
+    }
+}
+
+/** Pause, with a menu of how long; Resume while paused. */
+@Composable
+private fun PauseButton(paused: Boolean, onPause: (PauseLength) -> Unit, onResume: () -> Unit) {
+    var choosing by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(
+            onClick = { if (paused) onResume() else choosing = true },
+            modifier = Modifier.fillMaxWidth(),
+            shapes = ButtonDefaults.shapes()
+        ) {
+            if (paused) {
+                ButtonLabel(Icons.Rounded.PlayArrow, stringResource(R.string.pause_resume_btn))
+            } else {
+                ButtonLabel(Icons.Rounded.Pause, stringResource(R.string.pause_btn))
+            }
+        }
+        DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
+            listOf(
+                PauseLength.ONE_HOUR to R.string.pause_one_hour,
+                PauseLength.THREE_HOURS to R.string.pause_three_hours,
+                PauseLength.UNTIL_RESUMED to R.string.pause_until_resumed
+            ).forEach { (length, label) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    onClick = {
+                        choosing = false
+                        onPause(length)
+                    }
+                )
+            }
+        }
     }
 }
 
@@ -772,6 +875,18 @@ fun HomeScreenPreviewTrialEnded() {
         HomeUiState(
             settings = previewSettings,
             licence = Licensing.Status(purchased = false, trialStartMillis = 0, now = 31L * 24 * 60 * 60 * 1000, priceText = "£2.99")
+        )
+    )
+}
+
+@Preview(showBackground = true, heightDp = 1400)
+@Composable
+fun HomeScreenPreviewPaused() {
+    PreviewHome(
+        HomeUiState(
+            settings = previewSettings.copy(pausedUntil = 1_763_900_000_000),
+            paused = true,
+            battery = BandBattery(percent = 55, charging = false, atMillis = 1_763_900_000_000)
         )
     )
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quick Settings tile: the Vibration icon's phone and buzz lines, with a pause glyph on the screen. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M8.5,3h7a2.5,2.5 0,0 1,2.5 2.5v13a2.5,2.5 0,0 1,-2.5 2.5h-7a2.5,2.5 0,0 1,-2.5 -2.5v-13a2.5,2.5 0,0 1,2.5 -2.5zM9,5h6a1,1 0,0 1,1 1v12a1,1 0,0 1,-1 1h-6a1,1 0,0 1,-1 -1v-12a1,1 0,0 1,1 -1z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M10.375,8.5a0.875,0.875 0,0 1,0.875 0.875v5.25a0.875,0.875 0,0 1,-1.75 0v-5.25a0.875,0.875 0,0 1,0.875 -0.875zM13.625,8.5a0.875,0.875 0,0 1,0.875 0.875v5.25a0.875,0.875 0,0 1,-1.75 0v-5.25a0.875,0.875 0,0 1,0.875 -0.875zM3.75,7a0.75,0.75 0,0 1,0.75 0.75v8.5a0.75,0.75 0,0 1,-1.5 0v-8.5a0.75,0.75 0,0 1,0.75 -0.75zM1.25,9.5a0.75,0.75 0,0 1,0.75 0.75v3.5a0.75,0.75 0,0 1,-1.5 0v-3.5a0.75,0.75 0,0 1,0.75 -0.75zM20.25,7a0.75,0.75 0,0 1,0.75 0.75v8.5a0.75,0.75 0,0 1,-1.5 0v-8.5a0.75,0.75 0,0 1,0.75 -0.75zM22.75,9.5a0.75,0.75 0,0 1,0.75 0.75v3.5a0.75,0.75 0,0 1,-1.5 0v-3.5a0.75,0.75 0,0 1,0.75 -0.75z" />
+</vector>

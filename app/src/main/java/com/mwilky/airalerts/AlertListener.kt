@@ -88,7 +88,8 @@ class AlertListener : NotificationListenerService() {
                     RuleMatch.notificationMatch(settings, sbn.packageName, person, isFavourite, title, messages)
                 } else null
             }
-            val wanted = match != null && match.buzz &&
+            // Paused buzzes, like blocked ones, aren't listed under Buzzes.
+            val wanted = !settings.isPaused(System.currentTimeMillis()) && match != null && match.buzz &&
                 !conditionsBlock(match.conditions, settings, dndHidden, dndOn, phoneInUse, currentMinutesOfWeek(), localeWeekendDays())
             if (wanted) app.buzzer.request(AlertBuzzer.Trigger(kind, match.pattern(settings), appName, sbn.postTime, ringing))
         }

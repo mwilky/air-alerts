@@ -51,8 +51,13 @@ data class AlertSettings(
     val callContactsWhen: RuleConditions = RuleConditions(),
     val callUnknownWhen: RuleConditions = RuleConditions(),
     val notifFavouritesWhen: RuleConditions = RuleConditions(),
-    val notifOthersWhen: RuleConditions = RuleConditions()
+    val notifOthersWhen: RuleConditions = RuleConditions(),
+    /** Nothing buzzes before this time; 0 when not paused, [PauseLength.UNTIL_RESUMED_MILLIS] until resumed. */
+    val pausedUntil: Long = 0
 ) {
+    /** Lazy: a timed pause simply stops counting once its time has passed. */
+    fun isPaused(nowMillis: Long): Boolean = pausedUntil > nowMillis
+
     fun conditionsOf(row: DefaultRow): RuleConditions = when (row) {
         DefaultRow.CALL_FAVOURITES -> callFavouritesWhen
         DefaultRow.CALL_CONTACTS -> callContactsWhen
@@ -64,6 +69,19 @@ data class AlertSettings(
 
 /** How long a ringing call waits after each buzz before the next. */
 enum class RingSpeed(val gapMillis: Long) { FAST(1_000), MEDIUM(1_500), SLOW(2_000) }
+
+/** How long Pause stops buzzes for; [millis] is null until resumed. */
+enum class PauseLength(val millis: Long?) {
+    ONE_HOUR(60 * 60_000L),
+    THREE_HOURS(3 * 60 * 60_000L),
+    UNTIL_RESUMED(null);
+
+    fun untilFrom(nowMillis: Long): Long = millis?.let { nowMillis + it } ?: UNTIL_RESUMED_MILLIS
+
+    companion object {
+        const val UNTIL_RESUMED_MILLIS = Long.MAX_VALUE
+    }
+}
 
 /** The fixed rows on the Calls and Notifications pages, each with its own conditions. */
 enum class DefaultRow(internal val key: String) {
@@ -119,7 +137,8 @@ class AlertStore(private val context: Context) {
             callContactsWhen = conditions(p, DefaultRow.CALL_CONTACTS),
             callUnknownWhen = conditions(p, DefaultRow.CALL_UNKNOWN),
             notifFavouritesWhen = conditions(p, DefaultRow.NOTIF_FAVOURITES),
-            notifOthersWhen = conditions(p, DefaultRow.NOTIF_OTHERS)
+            notifOthersWhen = conditions(p, DefaultRow.NOTIF_OTHERS),
+            pausedUntil = p[PAUSED_UNTIL] ?: 0
         )
     }
 
@@ -186,6 +205,11 @@ class AlertStore(private val context: Context) {
     suspend fun setQuietRepeat(repeat: QuietHoursRepeat) = editSchedule { it.copy(repeat = repeat) }
     suspend fun setQuietWeekend(start: Int, end: Int) = editSchedule { it.copy(weekend = QuietWindow(start, end)) }
     suspend fun setQuietDay(day: java.time.DayOfWeek, window: QuietWindow) = editSchedule { it.copy(days = it.days + (day to window)) }
+
+    /** 0 resumes. */
+    suspend fun setPausedUntil(millis: Long) = context.dataStore.edit {
+        if (millis > 0) it[PAUSED_UNTIL] = millis else it.remove(PAUSED_UNTIL)
+    }
 
     suspend fun setRowConditions(row: DefaultRow, conditions: RuleConditions) =
         context.dataStore.edit { it[stringPreferencesKey(row.key)] = conditions.toJson().toString() }
@@ -351,6 +375,7 @@ class AlertStore(private val context: Context) {
         val BATTERY = stringPreferencesKey("battery")
         val TRIAL_START = longPreferencesKey("trial_start")
         val PURCHASED = booleanPreferencesKey("purchased")
+        val PAUSED_UNTIL = longPreferencesKey("paused_until")
         const val MAX_ACTIVITY = 30
     }
 }

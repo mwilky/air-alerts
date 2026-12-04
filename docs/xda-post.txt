@@ -72,16 +72,19 @@ Everything is free for 30 days, then a one-off purchase unlocks it for good. The
 [B]Home[/B]
 [LIST]
 [*]Calls and Notifications pages, each with its own on/off switch. Both start off, and rules are kept while a page is off.
-[*]A status chip beside the Calls and Notifications switcher shows your Fitbit Air's state and battery level. Tap it for a status card with when it last buzzed, the battery level and a [B]Test buzz[/B] button, which uses the Settings tab's buzz pattern.
+[*]A status chip beside the Calls and Notifications switcher shows your Fitbit Air's state and battery level. Tap it for a status card with when it last buzzed, the battery level, a [B]Test buzz[/B] button, which uses the Settings tab's buzz pattern, and a [B]Pause buzzes[/B] button under it.
 [*]The battery level is read whenever you open Home, at most once a minute.
 [*]If something is stopping buzzes (Bluetooth off, a permission revoked, no Fitbit Air paired), a card on Home says what and how to fix it.
+[*][B]Pause buzzes:[/B] pause for 1 hour, for 3 hours or until you resume. While buzzes are paused, calls and notifications don't buzz your Fitbit Air. Test buzz and Try this buzz still work.
+[*]A [B]Buzzes paused[/B] card at the top of Home says until when and has a [B]Resume[/B] button, and the status chip shows Paused. A timed pause ends by itself.
+[*][B]Quick Settings tile:[/B] one tap pauses for an hour, another tap resumes, and the tile shows until when.
 [/LIST]
 
 [B]Buzzes[/B]
 [LIST]
 [*][B]Test buzz[/B] button that sends one buzz, with the Settings tab's pattern, to check everything is working.
 [*]Each step of the last buzz with how long it took: [I]connected, answered, secure connection set up, buzz sent and confirmed, connection given back to Google Health[/I].
-[*]A list of recent buzzes and misses, with the reason for each miss.
+[*]A list of recent buzzes and misses, with the reason for each miss. Calls and notifications that arrive while buzzes are paused aren't listed.
 [/LIST]
 
 [B]Setup[/B]

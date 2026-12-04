@@ -45,8 +45,10 @@ Everything is free for 30 days. After that the buzzes stop until you unlock it w
 **Other bits**
 
 * Calls and Notifications each have their own on/off switch. Both start off.
-* A chip on Home shows your Fitbit Air's state and battery. Tap it for when it last buzzed and a Test buzz button.
-* A Buzzes tab with a Test buzz button (it uses the Settings tab's pattern), each step of the last buzz with how long it took, and a list of recent buzzes and misses with the reason for a miss.
+* A chip on Home shows your Fitbit Air's state and battery. Tap it for when it last buzzed, a Test buzz button and a Pause buzzes button.
+* Pause buzzes for 1 hour, for 3 hours or until you resume, and calls and notifications leave your Fitbit Air alone. Test buzz still works, a card on Home says until when with a Resume button, and a timed pause ends by itself.
+* There's a Quick Settings tile for it too: one tap pauses for an hour, another resumes.
+* A Buzzes tab with a Test buzz button (it uses the Settings tab's pattern), each step of the last buzz with how long it took, and a list of recent buzzes and misses with the reason for a miss. Anything that arrives while buzzes are paused isn't listed.
 * Setup walks you through the permissions and finishes with a test buzz.
 
 **How it works (and the catch)**
