@@ -38,6 +38,8 @@ data class AlertSettings(
     /** The Settings tab. Every rule buzzes with [buzzPattern] unless it has its own. */
     val buzzPattern: BuzzPattern = BuzzPattern.SINGLE,
     val ringSpeed: RingSpeed = RingSpeed.FAST,
+    /** At most one notification buzz per chat or app this often; calls are never held back. */
+    val cooldown: Cooldown = Cooldown.OFF,
     /** Do Not Disturb starts on: what it silences on the phone doesn't buzz. */
     val dndQuiet: Boolean = true,
     /** Off to start: nothing buzzes while the phone's screen is on and unlocked. */
@@ -69,6 +71,9 @@ data class AlertSettings(
 
 /** How long a ringing call waits after each buzz before the next. */
 enum class RingSpeed(val gapMillis: Long) { FAST(1_000), MEDIUM(1_500), SLOW(2_000) }
+
+/** How long after a buzz the same chat or app stays quiet; [OFF] buzzes for every notification. */
+enum class Cooldown(val millis: Long) { OFF(0), ONE_MINUTE(60_000), FIVE_MINUTES(300_000), FIFTEEN_MINUTES(900_000) }
 
 /** How long Pause stops buzzes for; [millis] is null until resumed. */
 enum class PauseLength(val millis: Long?) {
@@ -127,6 +132,7 @@ class AlertStore(private val context: Context) {
             textRules = RuleJson.decodeTexts(p[TEXT_RULES]),
             buzzPattern = BuzzPattern.entries.firstOrNull { it.name == p[BUZZ_PATTERN] } ?: BuzzPattern.SINGLE,
             ringSpeed = RingSpeed.entries.firstOrNull { it.name == p[RING_SPEED] } ?: RingSpeed.FAST,
+            cooldown = Cooldown.entries.firstOrNull { it.name == p[COOLDOWN] } ?: Cooldown.OFF,
             dndQuiet = p[DND_QUIET] ?: true,
             inUseQuiet = p[IN_USE_QUIET] ?: false,
             quietHours = p[QUIET_HOURS] ?: false,
@@ -192,6 +198,7 @@ class AlertStore(private val context: Context) {
 
     suspend fun setBuzzPattern(pattern: BuzzPattern) = context.dataStore.edit { it[BUZZ_PATTERN] = pattern.name }
     suspend fun setRingSpeed(speed: RingSpeed) = context.dataStore.edit { it[RING_SPEED] = speed.name }
+    suspend fun setCooldown(cooldown: Cooldown) = context.dataStore.edit { it[COOLDOWN] = cooldown.name }
     suspend fun setDndQuiet(value: Boolean) = context.dataStore.edit { it[DND_QUIET] = value }
     suspend fun setInUseQuiet(value: Boolean) = context.dataStore.edit { it[IN_USE_QUIET] = value }
     suspend fun setQuietHours(value: Boolean) = context.dataStore.edit { it[QUIET_HOURS] = value }
@@ -364,6 +371,7 @@ class AlertStore(private val context: Context) {
         val TEXT_RULES = stringPreferencesKey("text_rules")
         val BUZZ_PATTERN = stringPreferencesKey("buzz_pattern")
         val RING_SPEED = stringPreferencesKey("ring_speed")
+        val COOLDOWN = stringPreferencesKey("cooldown")
         val DND_QUIET = booleanPreferencesKey("dnd_quiet")
         val IN_USE_QUIET = booleanPreferencesKey("in_use_quiet")
         val QUIET_HOURS = booleanPreferencesKey("quiet_hours")

@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mwilky.airalerts.AlertSettings
+import com.mwilky.airalerts.Cooldown
 import com.mwilky.airalerts.DndMode
 import com.mwilky.airalerts.InUseMode
 import com.mwilky.airalerts.QuietHoursMode
@@ -49,6 +50,7 @@ data class ConditionsActions(
     val onChangePattern: (BuzzPattern) -> Unit = {},
     val onTryPattern: (BuzzPattern) -> Unit = {},
     val onChangeRingSpeed: (RingSpeed) -> Unit = {},
+    val onChangeCooldown: (Cooldown) -> Unit = {},
     val onToggleDnd: (Boolean) -> Unit = {},
     val onToggleInUse: (Boolean) -> Unit = {},
     val onToggleQuietHours: (Boolean) -> Unit = {},
@@ -72,6 +74,7 @@ fun ConditionsScreen(viewModel: HomeViewModel = viewModel()) {
             onChangePattern = viewModel::setBuzzPattern,
             onTryPattern = viewModel::tryPattern,
             onChangeRingSpeed = viewModel::setRingSpeed,
+            onChangeCooldown = viewModel::setCooldown,
             onToggleDnd = viewModel::setDndQuiet,
             onToggleInUse = viewModel::setInUseQuiet,
             onToggleQuietHours = viewModel::setQuietHours,
@@ -165,6 +168,13 @@ fun ConditionsContent(settings: AlertSettings, actions: ConditionsActions, canTr
                 ),
                 selected = settings.ringSpeed,
                 onSelect = actions.onChangeRingSpeed
+            )
+            ChoiceGroup(
+                title = stringResource(R.string.cooldown_title),
+                description = cooldownDescription(settings.cooldown),
+                options = Cooldown.entries.map { it to cooldownLabel(it) },
+                selected = settings.cooldown,
+                onSelect = actions.onChangeCooldown
             )
         }
 
@@ -337,6 +347,26 @@ internal fun patternDescription(pattern: BuzzPattern) = stringResource(
 )
 
 @Composable
+internal fun cooldownLabel(cooldown: Cooldown) = stringResource(
+    when (cooldown) {
+        Cooldown.OFF -> R.string.cooldown_off
+        Cooldown.ONE_MINUTE -> R.string.cooldown_one_minute
+        Cooldown.FIVE_MINUTES -> R.string.cooldown_five_minutes
+        Cooldown.FIFTEEN_MINUTES -> R.string.cooldown_fifteen_minutes
+    }
+)
+
+@Composable
+internal fun cooldownDescription(cooldown: Cooldown) = stringResource(
+    when (cooldown) {
+        Cooldown.OFF -> R.string.cooldown_desc_off
+        Cooldown.ONE_MINUTE -> R.string.cooldown_desc_one_minute
+        Cooldown.FIVE_MINUTES -> R.string.cooldown_desc_five_minutes
+        Cooldown.FIFTEEN_MINUTES -> R.string.cooldown_desc_fifteen_minutes
+    }
+)
+
+@Composable
 private fun QuietWindowGroup(label: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -405,9 +435,10 @@ private fun QuietDayRow(
 }
 
 /**
- * A rule's or default row's own Do Not Disturb, in use, quiet hours and buzz pattern settings, saved
- * as they change. Staying quiet in quiet hours brings its own times, starting from the Settings tab's.
- * [header] sits under the title, for settings only one kind of rule has (a text rule's words).
+ * A rule's or default row's own Do Not Disturb, in use, quiet hours, buzz pattern and cooldown
+ * settings, saved as they change. Staying quiet in quiet hours brings its own times, starting from
+ * the Settings tab's. [showCooldown] is for notification rules only, as calls always buzz. [header]
+ * sits under the title, for settings only one kind of rule has (a text rule's words).
  */
 @Composable
 fun RuleConditionsSheet(
@@ -416,6 +447,7 @@ fun RuleConditionsSheet(
     defaultWindow: QuietWindow,
     onChange: (RuleConditions) -> Unit,
     onDismiss: () -> Unit,
+    showCooldown: Boolean = false,
     header: @Composable ColumnScope.() -> Unit = {}
 ) {
     var editingEnd by remember { mutableStateOf<Boolean?>(null) }
@@ -509,6 +541,17 @@ fun RuleConditionsSheet(
                 selected = conditions.pattern,
                 onSelect = { onChange(conditions.copy(pattern = it)) }
             )
+            if (showCooldown) {
+                ChoiceGroup(
+                    title = stringResource(R.string.cooldown_title),
+                    description = conditions.cooldown?.let { cooldownDescription(it) }
+                        ?: stringResource(R.string.editor_cooldown_desc_default),
+                    options = listOf<Pair<Cooldown?, String>>(null to stringResource(R.string.editor_mode_default)) +
+                        Cooldown.entries.map { it to cooldownLabel(it) },
+                    selected = conditions.cooldown,
+                    onSelect = { onChange(conditions.copy(cooldown = it)) }
+                )
+            }
         }
     }
 
@@ -539,6 +582,7 @@ fun ConditionsScreenPreview() {
         ConditionsContent(
             settings = AlertSettings(
                 buzzPattern = BuzzPattern.DOUBLE,
+                cooldown = Cooldown.FIVE_MINUTES,
                 quietHours = true,
                 quietSchedule = QuietHoursSchedule(QuietHoursRepeat.WEEKDAYS_WEEKENDS, QuietWindow(23 * 60 + 30, 9 * 60))
             ),

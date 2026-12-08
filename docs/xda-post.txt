@@ -8,7 +8,7 @@
 [TD][IMG]https://raw.githubusercontent.com/mwilky/air-alerts/main/docs/screenshots/home.png?v=3[/IMG][/TD]
 [TD][IMG]https://raw.githubusercontent.com/mwilky/air-alerts/main/docs/screenshots/notifications.png?v=3[/IMG][/TD]
 [TD][IMG]https://raw.githubusercontent.com/mwilky/air-alerts/main/docs/screenshots/rules.png?v=4[/IMG][/TD]
-[TD][IMG]https://raw.githubusercontent.com/mwilky/air-alerts/main/docs/screenshots/settings.png?v=4[/IMG][/TD]
+[TD][IMG]https://raw.githubusercontent.com/mwilky/air-alerts/main/docs/screenshots/settings.png?v=5[/IMG][/TD]
 [TD][IMG]https://raw.githubusercontent.com/mwilky/air-alerts/main/docs/screenshots/buzzes.png?v=3[/IMG][/TD]
 [TD][IMG]https://raw.githubusercontent.com/mwilky/air-alerts/main/docs/screenshots/onboarding.png?v=2[/IMG][/TD]
 [/TR]
@@ -56,6 +56,8 @@ Everything is free for 30 days, then a one-off purchase unlocks it for good. The
 [*][B]Buzz pattern:[/B] [B]Quick[/B] is one quick buzz, two short taps close together, and is the one to start with. [B]Repeat[/B] is the quick buzz twice, with a short pause between. [B]Long[/B] is a longer buzz, one long pulse, then a short one.
 [*][B]Try this buzz[/B] button that sends one buzz with the pattern you've picked.
 [*][B]While a call rings:[/B] a ringing call buzzes every 1 s (to start with), 1.5 s or 2 s until it's answered or stops ringing.
+[*][B]Wait between buzzes[/B] (off to start with): pick 1 min, 5 min or 15 min and, after a buzz, the same chat won't buzz again until that time has passed. Each chat, one-to-one or group, has its own wait, and apps that aren't chats have one wait for the whole app. Calls always buzz.
+[*]A notification held back by the wait still arrives on your phone as normal. Only the buzz is skipped. This is separate from messages sharing a buzz while one is going out, which happens whatever the wait is.
 [*]Conditions are Do Not Disturb, Phone in use and quiet hours.
 [*][B]Do Not Disturb[/B] (on to start with): anything Do Not Disturb silences on your phone doesn't buzz your Fitbit Air. People and apps that Do Not Disturb lets through still buzz. Turn it off and Do Not Disturb doesn't affect buzzes.
 [*][B]Phone in use[/B] (off to start with): nothing buzzes while your phone is unlocked with the screen on, because you're already looking at it. That includes calls. A call on a locked phone still buzzes.
@@ -63,10 +65,11 @@ Everything is free for 30 days, then a one-off purchase unlocks it for good. The
 [*]Quiet hours can be the same every day, differ at weekends (weekend days follow your region) or be set for each day, and any day can have none.
 [*]Tap any rule or switch on the Calls or Notifications page, including favourites, all other contacts, unknown numbers and all other notifications, to give it its own buzz pattern and conditions.
 [*]For the buzz pattern, a rule can follow the Settings tab or use Quick, Repeat or Long.
+[*]For the wait between buzzes, a notification rule or switch can follow the Settings tab or use Off, 1 min, 5 min or 15 min. Caller rules and the call switches don't have one, as calls always buzz.
 [*]For Do Not Disturb, a rule can follow the Settings tab, always buzz even in Do Not Disturb, or stay quiet whenever Do Not Disturb is on, even for things it lets through.
 [*]For Phone in use, a rule can follow the Settings tab, always buzz even while your phone is in use, or stay quiet while your phone is in use even if the Settings switch is off.
 [*]For quiet hours, a rule can follow the Settings tab, always buzz even in quiet hours, or stay quiet during its own hours.
-[*]Rules with their own buzz pattern or conditions show small chips under them saying so. The switch on each row sets whether it buzzes or stays quiet.
+[*]Rules with their own buzz pattern, wait or conditions show small chips under them saying so, such as Waits 5 min or Buzzes every time. The switch on each row sets whether it buzzes or stays quiet.
 [/LIST]
 
 [B]Home[/B]
@@ -84,7 +87,7 @@ Everything is free for 30 days, then a one-off purchase unlocks it for good. The
 [LIST]
 [*][B]Test buzz[/B] button that sends one buzz, with the Settings tab's pattern, to check everything is working.
 [*]Each step of the last buzz with how long it took: [I]connected, answered, secure connection set up, buzz sent and confirmed, connection given back to Google Health[/I].
-[*]A list of recent buzzes and misses, with the reason for each miss. Calls and notifications that arrive while buzzes are paused aren't listed.
+[*]A list of recent buzzes and misses, with the reason for each miss. Calls and notifications that arrive while buzzes are paused aren't listed, and neither are notifications held back by the wait between buzzes.
 [/LIST]
 
 [B]Setup[/B]

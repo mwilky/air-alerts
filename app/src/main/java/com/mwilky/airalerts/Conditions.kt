@@ -47,10 +47,10 @@ enum class QuietHoursMode {
 }
 
 /**
- * A rule's or default row's own Do Not Disturb, in use, quiet hours and buzz pattern settings.
- * [quietStart] and [quietEnd] (minutes from midnight) are its own quiet window, used only with
- * [quiet] set to SKIP; without one it uses the Settings tab's times. A null [pattern] follows the
- * Settings tab's.
+ * A rule's or default row's own Do Not Disturb, in use, quiet hours, buzz pattern and cooldown
+ * settings. [quietStart] and [quietEnd] (minutes from midnight) are its own quiet window, used only
+ * with [quiet] set to SKIP; without one it uses the Settings tab's times. A null [pattern] or
+ * [cooldown] follows the Settings tab's.
  */
 data class RuleConditions(
     val dnd: DndMode = DndMode.INHERIT,
@@ -58,9 +58,11 @@ data class RuleConditions(
     val quietStart: Int? = null,
     val quietEnd: Int? = null,
     val pattern: BuzzPattern? = null,
-    val inUse: InUseMode = InUseMode.INHERIT
+    val inUse: InUseMode = InUseMode.INHERIT,
+    val cooldown: Cooldown? = null
 ) {
-    val isDefault get() = dnd == DndMode.INHERIT && inUse == InUseMode.INHERIT && quiet == QuietHoursMode.INHERIT && pattern == null
+    val isDefault get() = dnd == DndMode.INHERIT && inUse == InUseMode.INHERIT && quiet == QuietHoursMode.INHERIT &&
+        pattern == null && cooldown == null
 
     fun toJson(): JSONObject = JSONObject().apply {
         put("dnd", dnd.name)
@@ -69,6 +71,7 @@ data class RuleConditions(
         quietStart?.let { put("quietStart", it) }
         quietEnd?.let { put("quietEnd", it) }
         pattern?.let { put("pattern", it.name) }
+        cooldown?.let { put("cooldown", it.name) }
     }
 
     companion object {
@@ -81,7 +84,8 @@ data class RuleConditions(
                 quietStart = if (json.has("quietStart")) json.optInt("quietStart") else null,
                 quietEnd = if (json.has("quietEnd")) json.optInt("quietEnd") else null,
                 pattern = BuzzPattern.entries.firstOrNull { it.name == json.optString("pattern") },
-                inUse = InUseMode.entries.firstOrNull { it.name == json.optString("inUse") } ?: InUseMode.INHERIT
+                inUse = InUseMode.entries.firstOrNull { it.name == json.optString("inUse") } ?: InUseMode.INHERIT,
+                cooldown = Cooldown.entries.firstOrNull { it.name == json.optString("cooldown") }
             )
         }
 
@@ -273,4 +277,47 @@ internal fun conditionsBlock(
         conditions.quietEnd,
         nowWeekMinutes
     )
+}
+
+/**
+ * Whose buzzes a cooldown counts together: one chat, or the whole app for notifications that
+ * aren't conversations. A conversation is known by its shortcut, else its title, else (a one-to-one
+ * chat without a title) its sender; with none of those it counts with the rest of the app.
+ */
+internal fun cooldownKey(
+    packageName: String,
+    isConversation: Boolean,
+    shortcutId: String?,
+    conversationTitle: String?,
+    sender: String?
+): String {
+    if (!isConversation) return packageName
+    val chat = shortcutId?.takeIf { it.isNotBlank() }?.let { "shortcut:$it" }
+        ?: conversationTitle?.takeIf { it.isNotBlank() }?.let { "title:$it" }
+        ?: sender?.takeIf { it.isNotBlank() }?.let { "sender:$it" }
+        ?: return packageName
+    return "$packageName/$chat"
+}
+
+/**
+ * When each chat or app last buzzed, so a cooldown can hold back the next one. Kept in memory only:
+ * after the process restarts the next notification simply buzzes. Safe to call from any thread.
+ */
+internal class CooldownTracker(private val maxKeys: Int = 200) {
+    private val lastBuzz = LinkedHashMap<String, Long>()
+
+    /**
+     * Whether [key] may buzz now under [cooldown], noting the time if so. Only call it for a buzz
+     * that's going out, so one held back by a condition or the cooldown itself doesn't restart it.
+     */
+    @Synchronized
+    fun tryBuzz(key: String, cooldown: Cooldown, nowMillis: Long): Boolean {
+        val last = lastBuzz[key]
+        if (cooldown != Cooldown.OFF && last != null && nowMillis - last < cooldown.millis) return false
+        // Re-inserted, so the oldest entries are the first to go.
+        lastBuzz.remove(key)
+        lastBuzz[key] = nowMillis
+        if (lastBuzz.size > maxKeys) lastBuzz.keys.take(lastBuzz.size - maxKeys / 2).forEach(lastBuzz::remove)
+        return true
+    }
 }

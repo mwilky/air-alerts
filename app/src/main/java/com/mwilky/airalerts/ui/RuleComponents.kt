@@ -68,6 +68,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
+import androidx.compose.material.icons.rounded.HourglassEmpty
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.ButtonGroupDefaults
@@ -77,6 +78,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import com.mwilky.airalerts.Cooldown
 import com.mwilky.airalerts.DndMode
 import com.mwilky.airalerts.InUseMode
 import com.mwilky.airalerts.QuietHoursMode
@@ -349,6 +351,14 @@ fun ConditionChips(conditions: RuleConditions, modifier: Modifier = Modifier) {
             BuzzPattern.SINGLE -> add(Triple(Icons.Rounded.Vibration, R.string.chip_pattern_single, true))
             BuzzPattern.DOUBLE -> add(Triple(Icons.Rounded.Vibration, R.string.chip_pattern_double, true))
             BuzzPattern.LONG -> add(Triple(Icons.Rounded.Vibration, R.string.chip_pattern_long, true))
+        }
+        when (conditions.cooldown) {
+            null -> Unit
+            // No cooldown lets every notification buzz; any other holds some back.
+            Cooldown.OFF -> add(Triple(Icons.Rounded.HourglassEmpty, R.string.chip_cooldown_off, true))
+            Cooldown.ONE_MINUTE -> add(Triple(Icons.Rounded.HourglassEmpty, R.string.chip_cooldown_one_minute, false))
+            Cooldown.FIVE_MINUTES -> add(Triple(Icons.Rounded.HourglassEmpty, R.string.chip_cooldown_five_minutes, false))
+            Cooldown.FIFTEEN_MINUTES -> add(Triple(Icons.Rounded.HourglassEmpty, R.string.chip_cooldown_fifteen_minutes, false))
         }
     }
     if (chips.isEmpty()) return

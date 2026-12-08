@@ -11,6 +11,7 @@ import com.mwilky.airalerts.AlertKind
 import com.mwilky.airalerts.AlertSettings
 import com.mwilky.airalerts.AppRule
 import com.mwilky.airalerts.ContactRule
+import com.mwilky.airalerts.Cooldown
 import com.mwilky.airalerts.DefaultRow
 import com.mwilky.airalerts.Licensing
 import com.mwilky.airalerts.PauseLength
@@ -117,6 +118,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun setRowConditions(row: DefaultRow, conditions: RuleConditions) = viewModelScope.launch { app.store.setRowConditions(row, conditions) }
     fun setBuzzPattern(pattern: BuzzPattern) = viewModelScope.launch { app.store.setBuzzPattern(pattern) }
     fun setRingSpeed(speed: RingSpeed) = viewModelScope.launch { app.store.setRingSpeed(speed) }
+    fun setCooldown(cooldown: Cooldown) = viewModelScope.launch { app.store.setCooldown(cooldown) }
     fun setDndQuiet(value: Boolean) = viewModelScope.launch { app.store.setDndQuiet(value) }
     fun setInUseQuiet(value: Boolean) = viewModelScope.launch { app.store.setInUseQuiet(value) }
     fun setQuietHours(value: Boolean) = viewModelScope.launch { app.store.setQuietHours(value) }

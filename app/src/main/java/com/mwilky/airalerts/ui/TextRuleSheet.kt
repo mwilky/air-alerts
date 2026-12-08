@@ -64,6 +64,7 @@ fun TextRuleSheet(
             if (draft.match.terms.isEmpty()) onDelete(draft.id)
             onDismiss()
         },
+        showCooldown = true,
         header = { TextMatchControls(draft.match) { update(draft.copy(match = it)) } }
     )
 }

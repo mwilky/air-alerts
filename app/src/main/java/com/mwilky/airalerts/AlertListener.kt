@@ -31,6 +31,9 @@ class AlertListener : NotificationListenerService() {
     /** Last buzz per notification key, so an update re-posting it doesn't buzz again. */
     private val recent = mutableMapOf<String, Long>()
 
+    /** Last buzz per chat or app, for the cooldown. Checked on the app's scope, so it locks itself. */
+    private val cooldowns = CooldownTracker()
+
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
         if (sbn.packageName == packageName) return
         val n = sbn.notification
@@ -77,6 +80,14 @@ class AlertListener : NotificationListenerService() {
         val person = senderName(n)
         val title = if (isCall) null else title(n)
         val messages = if (isCall) emptyList() else messages(n)
+        val chatKey = if (isCall) null else cooldownKey(
+            packageName = sbn.packageName,
+            isConversation = ranking.isConversation ||
+                n.extras?.getString(Notification.EXTRA_TEMPLATE) == Notification.MessagingStyle::class.java.name,
+            shortcutId = n.shortcutId,
+            conversationTitle = n.extras?.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString(),
+            sender = title
+        )
         app.scope.launch {
             val settings = app.store.currentSettings()
             val isFavourite = { name: String -> Contacts.isFavourite(this@AlertListener, name) }
@@ -91,7 +102,10 @@ class AlertListener : NotificationListenerService() {
             // Paused buzzes, like blocked ones, aren't listed under Buzzes.
             val wanted = !settings.isPaused(System.currentTimeMillis()) && match != null && match.buzz &&
                 !conditionsBlock(match.conditions, settings, dndHidden, dndOn, phoneInUse, currentMinutesOfWeek(), localeWeekendDays())
-            if (wanted) app.buzzer.request(AlertBuzzer.Trigger(kind, match.pattern(settings), appName, sbn.postTime, ringing))
+            // Only buzzes going out count towards the cooldown, so ones held back above don't extend it.
+            val cooledDown = wanted && chatKey != null &&
+                !cooldowns.tryBuzz(chatKey, match.conditions.cooldown ?: settings.cooldown, System.currentTimeMillis())
+            if (wanted && !cooledDown) app.buzzer.request(AlertBuzzer.Trigger(kind, match.pattern(settings), appName, sbn.postTime, ringing))
         }
     }
 

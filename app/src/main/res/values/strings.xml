@@ -125,6 +125,15 @@
     <string name="ring_gap_desc_fast">Buzzes every second until the call is answered or stops ringing.</string>
     <string name="ring_gap_desc_medium">Buzzes every 1.5 seconds until the call is answered or stops ringing.</string>
     <string name="ring_gap_desc_slow">Buzzes every 2 seconds until the call is answered or stops ringing.</string>
+    <string name="cooldown_title">Wait between buzzes</string>
+    <string name="cooldown_off">Off</string>
+    <string name="cooldown_one_minute">1 min</string>
+    <string name="cooldown_five_minutes">5 min</string>
+    <string name="cooldown_fifteen_minutes">15 min</string>
+    <string name="cooldown_desc_off">Buzzes for every notification. Pick a time and the same chat won\'t buzz again until it has passed. Each chat has its own wait, and apps that aren\'t chats have one for the whole app.</string>
+    <string name="cooldown_desc_one_minute">After a buzz, the same chat won\'t buzz again for 1 minute. Each chat has its own wait, and apps that aren\'t chats have one for the whole app. Calls always buzz.</string>
+    <string name="cooldown_desc_five_minutes">After a buzz, the same chat won\'t buzz again for 5 minutes. Each chat has its own wait, and apps that aren\'t chats have one for the whole app. Calls always buzz.</string>
+    <string name="cooldown_desc_fifteen_minutes">After a buzz, the same chat won\'t buzz again for 15 minutes. Each chat has its own wait, and apps that aren\'t chats have one for the whole app. Calls always buzz.</string>
     <string name="conditions_defaults_desc">These apply to every rule. Each rule can override them in its own settings.</string>
     <string name="conditions_dnd_title">Do Not Disturb</string>
     <string name="conditions_dnd_desc">Anything Do Not Disturb silences on your phone doesn\'t buzz your Fitbit Air.</string>
@@ -163,6 +172,7 @@
     <string name="editor_quiet_desc_skip">Stays quiet between the times below, even if quiet hours are off on the Settings tab.</string>
     <string name="editor_pattern_title">Buzz pattern</string>
     <string name="editor_pattern_desc_default">Follows the buzz pattern on the Settings tab.</string>
+    <string name="editor_cooldown_desc_default">Follows the wait between buzzes on the Settings tab.</string>
     <string name="text_rule_new_title">New text rule</string>
     <string name="text_rule_field_title">Look in</string>
     <string name="text_rule_field_title_option">Title</string>
@@ -197,6 +207,10 @@
     <string name="chip_in_use_skip">Quiet while in use</string>
     <string name="chip_quiet_always">Buzzes in quiet hours</string>
     <string name="chip_quiet_skip">Quiet in quiet hours</string>
+    <string name="chip_cooldown_off">Buzzes every time</string>
+    <string name="chip_cooldown_one_minute">Waits 1 min</string>
+    <string name="chip_cooldown_five_minutes">Waits 5 min</string>
+    <string name="chip_cooldown_fifteen_minutes">Waits 15 min</string>
 
     <!-- App picker -->
     <string name="app_picker_title">Choose an app</string>

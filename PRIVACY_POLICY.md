@@ -1,6 +1,6 @@
 # Privacy Policy for Air Alerts
 
-**Last updated:** 30 November 2026
+**Last updated:** 8 December 2026
 
 **Air Alerts** ("we", "our", or "the app") is developed by **mwilky**. We are committed to protecting your privacy. This Privacy Policy outlines how your information is handled when you use Air Alerts.
 
@@ -28,6 +28,7 @@ Air Alerts requests sensitive Android permissions solely to make your Fitbit Air
 ### B. Notification Listener Access (`BIND_NOTIFICATION_LISTENER_SERVICE`)
 - **Purpose:** See calls (phone calls and calls in apps such as WhatsApp) and notifications as they arrive, so your Fitbit Air can buzz for them, and know when a call stops ringing. Air Alerts does **not** request phone-state or call-log permissions; calls are recognised from the calling app's own notification.
 - **Data Handling:** Notification content isn't stored. The sender or caller's name, and the notification's title and message, are compared with your rules as the notification arrives, on your phone only, and then discarded. Only the app's name, the time and whether the buzz worked are kept, for the Buzzes list (see section 3).
+- **Wait between buzzes:** to time the wait, the app remembers which chat or app last buzzed and when. This is held in memory only, is never written to storage, and is gone when the app stops.
 
 ### C. Contacts, optional (`READ_CONTACTS`)
 - **Purpose:** Tell contacts you've starred as favourites and other saved contacts from unknown numbers, and let you pick a contact when you add a rule.

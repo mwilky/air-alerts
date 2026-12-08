@@ -314,17 +314,18 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
                     conditions = settings.conditionsOf(row),
                     defaultWindow = defaultWindow,
                     onChange = { viewModel.setRowConditions(row, it) },
-                    onDismiss = close
+                    onDismiss = close,
+                    showCooldown = row == DefaultRow.NOTIF_FAVOURITES || row == DefaultRow.NOTIF_OTHERS
                 )
             }
             "caller" -> settings.callerRules.firstOrNull { it.id == id }?.let { rule ->
                 RuleConditionsSheet(rule.name, rule.conditions, defaultWindow, { viewModel.saveCallerRule(rule.copy(conditions = it)) }, close)
             }
             "sender" -> settings.senderRules.firstOrNull { it.id == id }?.let { rule ->
-                RuleConditionsSheet(rule.name, rule.conditions, defaultWindow, { viewModel.saveSenderRule(rule.copy(conditions = it)) }, close)
+                RuleConditionsSheet(rule.name, rule.conditions, defaultWindow, { viewModel.saveSenderRule(rule.copy(conditions = it)) }, close, showCooldown = true)
             }
             "app" -> settings.appRules.firstOrNull { it.packageName == id }?.let { rule ->
-                RuleConditionsSheet(rule.appName, rule.conditions, defaultWindow, { viewModel.saveAppRule(rule.copy(conditions = it)) }, close)
+                RuleConditionsSheet(rule.appName, rule.conditions, defaultWindow, { viewModel.saveAppRule(rule.copy(conditions = it)) }, close, showCooldown = true)
             }
             "text" -> TextRuleSheet(
                 rule = settings.textRules.firstOrNull { it.id == id } ?: TextRule(id),
