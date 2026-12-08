@@ -1,4 +1,4 @@
-• New: Pause buzzes. On Home, tap the status chip, then Pause buzzes under Test buzz: for 1 hour, for 3 hours or until you resume.
-• While buzzes are paused, calls and notifications don't buzz your Fitbit Air. Test buzz and Try this buzz still work.
-• A Buzzes paused card at the top of Home says until when and has a Resume button. A timed pause ends by itself.
-• A Pause buzzes Quick Settings tile, added from the tile editor: one tap pauses for an hour, another resumes, and it shows until when.
+• New: Wait between buzzes, on the Settings tab under While a call rings. Pick 1, 5 or 15 minutes and, after a buzz, the same chat won't buzz your Fitbit Air again until that time has passed.
+• Each chat has its own wait. Apps that aren't chats have one for the whole app. Calls always buzz.
+• It's off to start with, so nothing changes until you pick a time.
+• Each notification rule can follow the Settings tab or have its own wait.
