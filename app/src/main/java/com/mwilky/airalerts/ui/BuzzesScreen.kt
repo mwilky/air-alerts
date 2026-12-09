@@ -35,7 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mwilky.airalerts.ActivityEntry
 import com.mwilky.airalerts.AlertKind
-import com.mwilky.airalerts.AlertSettings
+import com.mwilky.airalerts.Environment
 import com.mwilky.airalerts.R
 import com.mwilky.airalerts.band.BuzzError
 import com.mwilky.airalerts.band.BuzzRun
@@ -47,20 +47,19 @@ import java.util.Locale
 /** The second page: Test buzz, the steps of the last buzz, and recent activity. */
 @Composable
 fun BuzzesScreen(viewModel: HomeViewModel = viewModel()) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val state by viewModel.buzzesState.collectAsStateWithLifecycle()
     BuzzesContent(
         state = state,
-        environment = rememberEnvironment(),
         onTestBuzz = viewModel::testBuzz
     )
 }
 
 @Composable
-fun BuzzesContent(state: HomeUiState, environment: Environment, onTestBuzz: () -> Unit) {
+fun BuzzesContent(state: BuzzesUiState, onTestBuzz: () -> Unit) {
     PageScaffold(title = stringResource(R.string.nav_activity)) {
         TestBuzzCard(
             busy = state.busy,
-            ready = environment.canBuzz && state.licence?.entitled != false,
+            ready = state.environment.canBuzz && state.entitled,
             lastRun = state.lastRun,
             onTestBuzz = onTestBuzz
         )
@@ -325,8 +324,7 @@ private val PreviewActivity = listOf(
 fun BuzzesScreenPreviewBuzzing() {
     AirAlertsTheme {
         BuzzesContent(
-            state = HomeUiState(settings = AlertSettings(calls = true, notifications = true), busy = true, lastRun = PreviewRun, activity = PreviewActivity),
-            environment = Environment(),
+            state = BuzzesUiState(busy = true, lastRun = PreviewRun, activity = PreviewActivity),
             onTestBuzz = {}
         )
     }
@@ -336,7 +334,7 @@ fun BuzzesScreenPreviewBuzzing() {
 @Composable
 fun BuzzesScreenPreviewEmpty() {
     AirAlertsTheme {
-        BuzzesContent(state = HomeUiState(), environment = Environment(), onTestBuzz = {})
+        BuzzesContent(state = BuzzesUiState(), onTestBuzz = {})
     }
 }
 
@@ -344,6 +342,6 @@ fun BuzzesScreenPreviewEmpty() {
 @Composable
 fun BuzzesScreenPreviewBlocked() {
     AirAlertsTheme {
-        BuzzesContent(state = HomeUiState(), environment = Environment(bluetoothOn = false), onTestBuzz = {})
+        BuzzesContent(state = BuzzesUiState(environment = Environment(bluetoothOn = false)), onTestBuzz = {})
     }
 }

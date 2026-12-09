@@ -41,6 +41,7 @@ import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -56,43 +57,43 @@ import com.mwilky.airalerts.DefaultRow
 import com.mwilky.airalerts.R
 import com.mwilky.airalerts.TextRule
 
-/** Everything the Home pages can ask for, so the page composables take state and lambdas only. */
-data class HomeActions(
-    val onToggleCalls: (Boolean) -> Unit = {},
-    val onToggleCallFavourites: (Boolean) -> Unit = {},
-    val onToggleCallContacts: (Boolean) -> Unit = {},
-    val onToggleCallUnknown: (Boolean) -> Unit = {},
-    val onSaveCallerRule: (ContactRule) -> Unit = {},
-    val onDeleteCallerRule: (ContactRule) -> Unit = {},
-    val onAddCaller: () -> Unit = {},
-    val onToggleNotifications: (Boolean) -> Unit = {},
-    val onToggleNotifFavourites: (Boolean) -> Unit = {},
-    val onToggleNotifOthers: (Boolean) -> Unit = {},
-    val onSaveSenderRule: (ContactRule) -> Unit = {},
-    val onDeleteSenderRule: (ContactRule) -> Unit = {},
-    val onAddSender: () -> Unit = {},
-    val onSaveAppRule: (AppRule) -> Unit = {},
-    val onDeleteAppRule: (AppRule) -> Unit = {},
-    val onAddApp: () -> Unit = {},
-    val onEditRow: (DefaultRow) -> Unit = {},
-    val onEditCaller: (ContactRule) -> Unit = {},
-    val onEditSender: (ContactRule) -> Unit = {},
-    val onEditApp: (AppRule) -> Unit = {},
-    val onSaveTextRule: (TextRule) -> Unit = {},
-    val onDeleteTextRule: (TextRule) -> Unit = {},
-    val onAddText: () -> Unit = {},
-    val onEditText: (TextRule) -> Unit = {}
-)
+/** Everything the Home pages can ask for, so the page composables take state and one callback. */
+sealed interface HomeAction {
+    data class ToggleCalls(val on: Boolean) : HomeAction
+    data class ToggleCallFavourites(val on: Boolean) : HomeAction
+    data class ToggleCallContacts(val on: Boolean) : HomeAction
+    data class ToggleCallUnknown(val on: Boolean) : HomeAction
+    data class SaveCallerRule(val rule: ContactRule) : HomeAction
+    data class DeleteCallerRule(val rule: ContactRule) : HomeAction
+    data object AddCaller : HomeAction
+    data class ToggleNotifications(val on: Boolean) : HomeAction
+    data class ToggleNotifFavourites(val on: Boolean) : HomeAction
+    data class ToggleNotifOthers(val on: Boolean) : HomeAction
+    data class SaveSenderRule(val rule: ContactRule) : HomeAction
+    data class DeleteSenderRule(val rule: ContactRule) : HomeAction
+    data object AddSender : HomeAction
+    data class SaveAppRule(val rule: AppRule) : HomeAction
+    data class DeleteAppRule(val rule: AppRule) : HomeAction
+    data object AddApp : HomeAction
+    data class EditRow(val row: DefaultRow) : HomeAction
+    data class EditCaller(val rule: ContactRule) : HomeAction
+    data class EditSender(val rule: ContactRule) : HomeAction
+    data class EditApp(val rule: AppRule) : HomeAction
+    data class SaveTextRule(val rule: TextRule) : HomeAction
+    data class DeleteTextRule(val rule: TextRule) : HomeAction
+    data object AddText : HomeAction
+    data class EditText(val rule: TextRule) : HomeAction
+}
 
 /** The Calls page: its switch, the default rows for favourites, contacts and unknown numbers, then caller rules. */
 @Composable
-fun ColumnScope.HomeCallsPage(settings: AlertSettings, actions: HomeActions) {
+fun ColumnScope.HomeCallsPage(settings: AlertSettings, onAction: (HomeAction) -> Unit) {
     SectionHero(
         title = stringResource(R.string.calls_hero_title),
         statusText = heroStatus(settings.calls, settings.callerRules.size),
         icon = Icons.Rounded.Call,
         checked = settings.calls,
-        onCheckedChange = actions.onToggleCalls
+        onCheckedChange = { onAction(HomeAction.ToggleCalls(it)) }
     )
     SectionBody(enabled = settings.calls, offHint = stringResource(R.string.calls_off_hint)) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -103,9 +104,9 @@ fun ColumnScope.HomeCallsPage(settings: AlertSettings, actions: HomeActions) {
                     title = stringResource(R.string.calls_fav_title),
                     description = stringResource(R.string.calls_fav_desc),
                     checked = settings.callFavourites,
-                    onCheckedChange = actions.onToggleCallFavourites,
+                    onCheckedChange = { onAction(HomeAction.ToggleCallFavourites(it)) },
                     conditions = settings.conditionsOf(DefaultRow.CALL_FAVOURITES),
-                    onClick = { actions.onEditRow(DefaultRow.CALL_FAVOURITES) }
+                    onClick = { onAction(HomeAction.EditRow(DefaultRow.CALL_FAVOURITES)) }
                 )
                 SwitchRow(
                     index = 1,
@@ -113,9 +114,9 @@ fun ColumnScope.HomeCallsPage(settings: AlertSettings, actions: HomeActions) {
                     title = stringResource(R.string.calls_contacts_title),
                     description = stringResource(R.string.calls_contacts_desc),
                     checked = settings.callContacts,
-                    onCheckedChange = actions.onToggleCallContacts,
+                    onCheckedChange = { onAction(HomeAction.ToggleCallContacts(it)) },
                     conditions = settings.conditionsOf(DefaultRow.CALL_CONTACTS),
-                    onClick = { actions.onEditRow(DefaultRow.CALL_CONTACTS) }
+                    onClick = { onAction(HomeAction.EditRow(DefaultRow.CALL_CONTACTS)) }
                 )
                 SwitchRow(
                     index = 2,
@@ -123,9 +124,9 @@ fun ColumnScope.HomeCallsPage(settings: AlertSettings, actions: HomeActions) {
                     title = stringResource(R.string.calls_unknown_title),
                     description = stringResource(R.string.calls_unknown_desc),
                     checked = settings.callUnknown,
-                    onCheckedChange = actions.onToggleCallUnknown,
+                    onCheckedChange = { onAction(HomeAction.ToggleCallUnknown(it)) },
                     conditions = settings.conditionsOf(DefaultRow.CALL_UNKNOWN),
-                    onClick = { actions.onEditRow(DefaultRow.CALL_UNKNOWN) }
+                    onClick = { onAction(HomeAction.EditRow(DefaultRow.CALL_UNKNOWN)) }
                 )
             }
             ContactRuleGroup(
@@ -134,10 +135,10 @@ fun ColumnScope.HomeCallsPage(settings: AlertSettings, actions: HomeActions) {
                 emptyIcon = Icons.AutoMirrored.Rounded.PhoneCallback,
                 rules = settings.callerRules,
                 addText = stringResource(R.string.calls_add_btn),
-                onSave = actions.onSaveCallerRule,
-                onDelete = actions.onDeleteCallerRule,
-                onEdit = actions.onEditCaller,
-                onAdd = actions.onAddCaller
+                onSave = { onAction(HomeAction.SaveCallerRule(it)) },
+                onDelete = { onAction(HomeAction.DeleteCallerRule(it)) },
+                onEdit = { onAction(HomeAction.EditCaller(it)) },
+                onAdd = { onAction(HomeAction.AddCaller) }
             )
         }
     }
@@ -145,13 +146,13 @@ fun ColumnScope.HomeCallsPage(settings: AlertSettings, actions: HomeActions) {
 
 /** The Notifications page: its switch, favourites and the catch-all row, then contact, app and text rules. */
 @Composable
-fun ColumnScope.HomeNotifsPage(settings: AlertSettings, actions: HomeActions) {
+fun ColumnScope.HomeNotifsPage(settings: AlertSettings, onAction: (HomeAction) -> Unit) {
     SectionHero(
         title = stringResource(R.string.notifs_hero_title),
         statusText = heroStatus(settings.notifications, settings.senderRules.size + settings.appRules.size + settings.textRules.size),
         icon = Icons.Rounded.Notifications,
         checked = settings.notifications,
-        onCheckedChange = actions.onToggleNotifications
+        onCheckedChange = { onAction(HomeAction.ToggleNotifications(it)) }
     )
     SectionBody(enabled = settings.notifications, offHint = stringResource(R.string.notifs_off_hint)) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -162,9 +163,9 @@ fun ColumnScope.HomeNotifsPage(settings: AlertSettings, actions: HomeActions) {
                     title = stringResource(R.string.notifs_fav_title),
                     description = stringResource(R.string.notifs_fav_desc),
                     checked = settings.notifFavourites,
-                    onCheckedChange = actions.onToggleNotifFavourites,
+                    onCheckedChange = { onAction(HomeAction.ToggleNotifFavourites(it)) },
                     conditions = settings.conditionsOf(DefaultRow.NOTIF_FAVOURITES),
-                    onClick = { actions.onEditRow(DefaultRow.NOTIF_FAVOURITES) }
+                    onClick = { onAction(HomeAction.EditRow(DefaultRow.NOTIF_FAVOURITES)) }
                 )
                 SwitchRow(
                     index = 1,
@@ -172,9 +173,9 @@ fun ColumnScope.HomeNotifsPage(settings: AlertSettings, actions: HomeActions) {
                     title = stringResource(R.string.notifs_others_title),
                     description = stringResource(R.string.notifs_others_desc),
                     checked = settings.notifOthers,
-                    onCheckedChange = actions.onToggleNotifOthers,
+                    onCheckedChange = { onAction(HomeAction.ToggleNotifOthers(it)) },
                     conditions = settings.conditionsOf(DefaultRow.NOTIF_OTHERS),
-                    onClick = { actions.onEditRow(DefaultRow.NOTIF_OTHERS) }
+                    onClick = { onAction(HomeAction.EditRow(DefaultRow.NOTIF_OTHERS)) }
                 )
             }
             ContactRuleGroup(
@@ -183,10 +184,10 @@ fun ColumnScope.HomeNotifsPage(settings: AlertSettings, actions: HomeActions) {
                 emptyIcon = Icons.AutoMirrored.Rounded.Message,
                 rules = settings.senderRules,
                 addText = stringResource(R.string.notifs_add_contact_btn),
-                onSave = actions.onSaveSenderRule,
-                onDelete = actions.onDeleteSenderRule,
-                onEdit = actions.onEditSender,
-                onAdd = actions.onAddSender
+                onSave = { onAction(HomeAction.SaveSenderRule(it)) },
+                onDelete = { onAction(HomeAction.DeleteSenderRule(it)) },
+                onEdit = { onAction(HomeAction.EditSender(it)) },
+                onAdd = { onAction(HomeAction.AddSender) }
             )
             RuleGroupHeader(stringResource(R.string.notifs_app_rules_header, settings.appRules.size))
             AnimatedRuleList(
@@ -199,14 +200,14 @@ fun ColumnScope.HomeNotifsPage(settings: AlertSettings, actions: HomeActions) {
                     count = count,
                     title = rule.appName,
                     buzz = rule.buzz,
-                    onBuzzChange = { actions.onSaveAppRule(rule.copy(buzz = it)) },
-                    onDelete = { actions.onDeleteAppRule(rule) },
+                    onBuzzChange = { onAction(HomeAction.SaveAppRule(rule.copy(buzz = it))) },
+                    onDelete = { onAction(HomeAction.DeleteAppRule(rule)) },
                     leading = { AppBadge(rule.packageName) },
                     conditions = rule.conditions,
-                    onEdit = { actions.onEditApp(rule) }
+                    onEdit = { onAction(HomeAction.EditApp(rule)) }
                 )
             }
-            AddRuleButton(stringResource(R.string.notifs_add_app_btn), Icons.Rounded.Add, actions.onAddApp)
+            AddRuleButton(stringResource(R.string.notifs_add_app_btn), Icons.Rounded.Add) { onAction(HomeAction.AddApp) }
             // Saved order is match order (the first matching rule wins), so there's no sort.
             RuleGroupHeader(stringResource(R.string.notifs_text_rules_header, settings.textRules.size))
             AnimatedRuleList(
@@ -219,16 +220,16 @@ fun ColumnScope.HomeNotifsPage(settings: AlertSettings, actions: HomeActions) {
                     count = count,
                     title = textRuleTitle(rule.match),
                     buzz = rule.buzz,
-                    onBuzzChange = { actions.onSaveTextRule(rule.copy(buzz = it)) },
-                    onDelete = { actions.onDeleteTextRule(rule) },
+                    onBuzzChange = { onAction(HomeAction.SaveTextRule(rule.copy(buzz = it))) },
+                    onDelete = { onAction(HomeAction.DeleteTextRule(rule)) },
                     leading = {
                         rule.match.packageName?.let { AppBadge(it) } ?: ContactBadge(Icons.Rounded.TextFields)
                     },
                     conditions = rule.conditions,
-                    onEdit = { actions.onEditText(rule) }
+                    onEdit = { onAction(HomeAction.EditText(rule)) }
                 )
             }
-            AddRuleButton(stringResource(R.string.notifs_add_text_rule_btn), Icons.Rounded.Add, actions.onAddText)
+            AddRuleButton(stringResource(R.string.notifs_add_text_rule_btn), Icons.Rounded.Add) { onAction(HomeAction.AddText) }
         }
     }
 }
@@ -237,7 +238,7 @@ fun ColumnScope.HomeNotifsPage(settings: AlertSettings, actions: HomeActions) {
 private fun ContactRuleGroup(
     header: String,
     emptyHint: String,
-    emptyIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    emptyIcon: ImageVector,
     rules: List<ContactRule>,
     addText: String,
     onSave: (ContactRule) -> Unit,

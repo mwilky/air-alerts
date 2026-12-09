@@ -13,36 +13,18 @@ import java.util.Locale
 private const val DAY_MINUTES = 24 * 60
 private const val WEEK_MINUTES = 7 * DAY_MINUTES
 
-/** A rule's Do Not Disturb setting: follow the Conditions tab, always buzz, or always stay quiet. */
-enum class DndMode {
+/** A rule's override for a condition: follow the Settings tab, always buzz, or always stay quiet. */
+enum class ConditionMode {
     INHERIT, ALWAYS, SKIP;
 
-    fun blockedBy(globalEnabled: Boolean, dndActive: Boolean): Boolean = when (this) {
+    fun blockedBy(globalEnabled: Boolean, active: Boolean): Boolean = when (this) {
         ALWAYS -> false
-        SKIP -> dndActive
-        INHERIT -> globalEnabled && dndActive
+        SKIP -> active
+        INHERIT -> globalEnabled && active
     }
-}
 
-/** A rule's setting for while the phone is in use (screen on and unlocked), as [DndMode]. */
-enum class InUseMode {
-    INHERIT, ALWAYS, SKIP;
-
-    fun blockedBy(globalEnabled: Boolean, inUse: Boolean): Boolean = when (this) {
-        ALWAYS -> false
-        SKIP -> inUse
-        INHERIT -> globalEnabled && inUse
-    }
-}
-
-/** A rule's quiet hours setting, as [DndMode]. */
-enum class QuietHoursMode {
-    INHERIT, ALWAYS, SKIP;
-
-    fun blockedBy(globalEnabled: Boolean, inQuietHours: Boolean): Boolean = when (this) {
-        ALWAYS -> false
-        SKIP -> inQuietHours
-        INHERIT -> globalEnabled && inQuietHours
+    companion object {
+        fun fromName(name: String?): ConditionMode = entries.firstOrNull { it.name == name } ?: INHERIT
     }
 }
 
@@ -53,15 +35,16 @@ enum class QuietHoursMode {
  * [cooldown] follows the Settings tab's.
  */
 data class RuleConditions(
-    val dnd: DndMode = DndMode.INHERIT,
-    val quiet: QuietHoursMode = QuietHoursMode.INHERIT,
+    val dnd: ConditionMode = ConditionMode.INHERIT,
+    val quiet: ConditionMode = ConditionMode.INHERIT,
     val quietStart: Int? = null,
     val quietEnd: Int? = null,
     val pattern: BuzzPattern? = null,
-    val inUse: InUseMode = InUseMode.INHERIT,
+    val inUse: ConditionMode = ConditionMode.INHERIT,
     val cooldown: Cooldown? = null
 ) {
-    val isDefault get() = dnd == DndMode.INHERIT && inUse == InUseMode.INHERIT && quiet == QuietHoursMode.INHERIT &&
+    /** Whether no condition currently overrides the Settings tab (ignoring any remembered custom quiet times). */
+    val isDefault get() = dnd == ConditionMode.INHERIT && inUse == ConditionMode.INHERIT && quiet == ConditionMode.INHERIT &&
         pattern == null && cooldown == null
 
     fun toJson(): JSONObject = JSONObject().apply {
@@ -79,12 +62,12 @@ data class RuleConditions(
         fun fromJson(json: JSONObject?): RuleConditions {
             if (json == null) return RuleConditions()
             return RuleConditions(
-                dnd = DndMode.entries.firstOrNull { it.name == json.optString("dnd") } ?: DndMode.INHERIT,
-                quiet = QuietHoursMode.entries.firstOrNull { it.name == json.optString("quiet") } ?: QuietHoursMode.INHERIT,
+                dnd = ConditionMode.fromName(json.optString("dnd")),
+                quiet = ConditionMode.fromName(json.optString("quiet")),
                 quietStart = if (json.has("quietStart")) json.optInt("quietStart") else null,
                 quietEnd = if (json.has("quietEnd")) json.optInt("quietEnd") else null,
                 pattern = BuzzPattern.entries.firstOrNull { it.name == json.optString("pattern") },
-                inUse = InUseMode.entries.firstOrNull { it.name == json.optString("inUse") } ?: InUseMode.INHERIT,
+                inUse = ConditionMode.fromName(json.optString("inUse")),
                 cooldown = Cooldown.entries.firstOrNull { it.name == json.optString("cooldown") }
             )
         }
@@ -230,14 +213,14 @@ internal fun isInWeeklyQuietHours(nowWeekMinutes: Int, week: List<QuietWindow>):
  * A rule that stays quiet with its own window uses that one every day.
  */
 internal fun quietHoursBlocked(
-    mode: QuietHoursMode,
+    mode: ConditionMode,
     globalEnabled: Boolean,
     globalWeek: List<QuietWindow>,
     overrideStart: Int?,
     overrideEnd: Int?,
     nowMinutes: Int
 ): Boolean {
-    val inQuietHours = if (mode == QuietHoursMode.SKIP && overrideStart != null && overrideEnd != null) {
+    val inQuietHours = if (mode == ConditionMode.SKIP && overrideStart != null && overrideEnd != null) {
         isInQuietHoursWindow(nowMinutes, overrideStart, overrideEnd)
     } else {
         isInWeeklyQuietHours(nowMinutes, globalWeek)
@@ -266,7 +249,7 @@ internal fun conditionsBlock(
     nowWeekMinutes: Int,
     weekendDays: Set<DayOfWeek>
 ): Boolean {
-    val dndActive = if (conditions.dnd == DndMode.SKIP) dndOn else dndHidden
+    val dndActive = if (conditions.dnd == ConditionMode.SKIP) dndOn else dndHidden
     if (conditions.dnd.blockedBy(settings.dndQuiet, dndActive)) return true
     if (conditions.inUse.blockedBy(settings.inUseQuiet, phoneInUse)) return true
     return quietHoursBlocked(

@@ -2,15 +2,6 @@
 
 package com.mwilky.airalerts.ui
 
-import android.Manifest
-import android.bluetooth.BluetoothAdapter
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import android.net.Uri
-import android.provider.Settings
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -55,7 +46,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Velocity
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Dp
-import androidx.core.content.ContextCompat
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -67,77 +57,19 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mwilky.airalerts.ActivityEntry
 import com.mwilky.airalerts.Licensing
 import com.mwilky.airalerts.AlertKind
-import com.mwilky.airalerts.AlertListener
 import com.mwilky.airalerts.AlertSettings
 import com.mwilky.airalerts.AppRule
 import com.mwilky.airalerts.ContactRule
 import com.mwilky.airalerts.Contacts
 import com.mwilky.airalerts.DefaultRow
+import com.mwilky.airalerts.Environment
 import com.mwilky.airalerts.PauseLength
 import com.mwilky.airalerts.QuietWindow
 import com.mwilky.airalerts.R
 import com.mwilky.airalerts.TextMatch
 import com.mwilky.airalerts.TextMatchField
 import com.mwilky.airalerts.TextRule
-import com.mwilky.airalerts.band.AirBand
 import com.mwilky.airalerts.band.BandBattery
-
-/** What the phone allows right now; read again whenever the screen resumes. */
-data class Environment(
-    val nearbyAllowed: Boolean = true,
-    /** False once Android stops showing the Nearby devices prompt. */
-    val canAskNearby: Boolean = true,
-    val bluetoothOn: Boolean = true,
-    val bandPaired: Boolean = true,
-    val notificationAccess: Boolean = true,
-    val contactsAccess: Boolean = true
-) {
-    val canBuzz get() = nearbyAllowed && bluetoothOn && bandPaired
-}
-
-/**
- * Reads [Environment] now and again whenever the screen resumes, Bluetooth changes, or
- * [refreshKey] changes. [askedNearby] tells it the Nearby devices prompt has been shown once.
- */
-@Composable
-internal fun rememberEnvironment(askedNearby: Boolean = false, refreshKey: Int = 0): Environment {
-    val context = LocalContext.current
-    val activity = LocalActivity.current
-    val band = remember { AirBand.get(context) }
-
-    var refresh by remember { mutableIntStateOf(0) }
-    val environment = remember(refresh, refreshKey, askedNearby) {
-        val allowed = band.hasPermission()
-        Environment(
-            nearbyAllowed = allowed,
-            canAskNearby = !askedNearby ||
-                activity?.shouldShowRequestPermissionRationale(Manifest.permission.BLUETOOTH_CONNECT) == true,
-            bluetoothOn = band.bluetoothOn(),
-            bandPaired = !allowed || band.pairedBand() != null,
-            notificationAccess = AlertListener.hasAccess(context),
-            contactsAccess = Contacts.hasAccess(context)
-        )
-    }
-    LifecycleResumeEffect(Unit) {
-        refresh++
-        onPauseOrDispose { }
-    }
-    DisposableEffect(Unit) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(c: Context, intent: Intent) {
-                refresh++
-            }
-        }
-        ContextCompat.registerReceiver(
-            context,
-            receiver,
-            IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
-        onDispose { context.unregisterReceiver(receiver) }
-    }
-    return environment
-}
 
 /** One page: a top bar and a scrolling column that stays phone-width on the Fold's inner screen. */
 @Composable
@@ -195,37 +127,10 @@ internal fun ScrollingPage(
  * stopping buzzes or the band's status.
  */
 @Composable
-fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
+fun HomeScreen(onBuy: () -> Unit = {}, viewModel: HomeViewModel = viewModel()) {
     val context = LocalContext.current
-    val activity = LocalActivity.current
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-
-    var refresh by remember { mutableIntStateOf(0) }
-    var askedNearby by rememberSaveable { mutableStateOf(false) }
-    val environment = rememberEnvironment(askedNearby, refresh)
-
-    val openAppSettings = {
-        context.startActivity(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-        )
-    }
-    val nearbyLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        askedNearby = true
-        refresh++
-    }
-    val enableBluetooth = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        refresh++
-    }
-    val contactsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        // Android stops asking after the second refusal; settings is the only way then.
-        if (!granted && activity?.shouldShowRequestPermissionRationale(Manifest.permission.READ_CONTACTS) == false) {
-            openAppSettings()
-        }
-        refresh++
-    }
-    val askContacts = {
-        if (!environment.contactsAccess) contactsLauncher.launch(Manifest.permission.READ_CONTACTS)
-    }
+    val state by viewModel.homeState.collectAsStateWithLifecycle()
+    val envSupport = rememberEnvironmentSupport(state.environment, viewModel::refreshEnvironment)
 
     // The system picker needs no Contacts permission. Which list it's for survives the trip.
     var pickingFor by rememberSaveable { mutableStateOf<String?>(null) }
@@ -234,70 +139,53 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
         pickingFor = null
         val name = uri?.let { Contacts.pickedName(context, it) } ?: return@rememberLauncherForActivityResult
         val rule = ContactRule(id = UUID.randomUUID().toString(), name = name)
-        if (target == PICK_CALLER) viewModel.saveCallerRule(rule) else viewModel.saveSenderRule(rule)
+        viewModel.onHomeAction(if (target == PICK_CALLER) HomeAction.SaveCallerRule(rule) else HomeAction.SaveSenderRule(rule))
     }
     var pickingApp by rememberSaveable { mutableStateOf(false) }
     // The rule or default row whose conditions sheet is open, as "kind:id" so it survives rotation.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Google Health has the band otherwise, so read the battery each time Home opens.
-    LifecycleResumeEffect(environment.canBuzz) {
-        if (environment.canBuzz) viewModel.checkBattery()
+    LifecycleResumeEffect(envSupport.environment.canBuzz) {
+        if (envSupport.environment.canBuzz) viewModel.checkBattery()
         onPauseOrDispose { }
     }
 
     HomeContent(
         state = state,
-        environment = environment,
-        actions = HomeActions(
-            onToggleCalls = viewModel::setCalls,
-            onToggleCallFavourites = { on ->
-                viewModel.setCallFavourites(on)
-                if (on) askContacts()
-            },
-            onToggleCallContacts = viewModel::setCallContacts,
-            onToggleCallUnknown = viewModel::setCallUnknown,
-            onSaveCallerRule = viewModel::saveCallerRule,
-            onDeleteCallerRule = viewModel::deleteCallerRule,
-            onAddCaller = {
-                pickingFor = PICK_CALLER
-                pickContact.launch(null)
-            },
-            onToggleNotifications = viewModel::setNotifications,
-            onToggleNotifFavourites = { on ->
-                viewModel.setNotifFavourites(on)
-                if (on) askContacts()
-            },
-            onToggleNotifOthers = viewModel::setNotifOthers,
-            onSaveSenderRule = viewModel::saveSenderRule,
-            onDeleteSenderRule = viewModel::deleteSenderRule,
-            onAddSender = {
-                pickingFor = PICK_SENDER
-                pickContact.launch(null)
-            },
-            onSaveAppRule = viewModel::saveAppRule,
-            onDeleteAppRule = viewModel::deleteAppRule,
-            onAddApp = { pickingApp = true },
-            onEditRow = { editing = "row:${it.name}" },
-            onEditCaller = { editing = "caller:${it.id}" },
-            onEditSender = { editing = "sender:${it.id}" },
-            onEditApp = { editing = "app:${it.packageName}" },
-            onSaveTextRule = viewModel::saveTextRule,
-            onDeleteTextRule = { viewModel.deleteTextRule(it.id) },
-            // Saved once it has a word; until then the sheet keeps it.
-            onAddText = { editing = "text:${UUID.randomUUID()}" },
-            onEditText = { editing = "text:${it.id}" }
-        ),
-        problems = ProblemActions(
-            onAllowNearby = { nearbyLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT) },
-            onOpenAppSettings = openAppSettings,
-            onTurnOnBluetooth = { enableBluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) },
-            onOpenGoogleHealth = { context.startActivity(googleHealthIntent(context)) },
-            onAllowNotificationAccess = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
-            onAllowContacts = askContacts
-        ),
+        environment = envSupport.environment,
+        onAction = { action ->
+            when (action) {
+                HomeAction.AddCaller -> {
+                    pickingFor = PICK_CALLER
+                    pickContact.launch(null)
+                }
+                HomeAction.AddSender -> {
+                    pickingFor = PICK_SENDER
+                    pickContact.launch(null)
+                }
+                HomeAction.AddApp -> pickingApp = true
+                // Saved once it has a word; until then the sheet keeps it.
+                HomeAction.AddText -> editing = "text:${UUID.randomUUID()}"
+                is HomeAction.EditRow -> editing = "row:${action.row.name}"
+                is HomeAction.EditCaller -> editing = "caller:${action.rule.id}"
+                is HomeAction.EditSender -> editing = "sender:${action.rule.id}"
+                is HomeAction.EditApp -> editing = "app:${action.rule.packageName}"
+                is HomeAction.EditText -> editing = "text:${action.rule.id}"
+                is HomeAction.ToggleCallFavourites -> {
+                    viewModel.onHomeAction(action)
+                    if (action.on) envSupport.actions.onAllowContacts()
+                }
+                is HomeAction.ToggleNotifFavourites -> {
+                    viewModel.onHomeAction(action)
+                    if (action.on) envSupport.actions.onAllowContacts()
+                }
+                else -> viewModel.onHomeAction(action)
+            }
+        },
+        problems = envSupport.actions,
         onTestBuzz = viewModel::testBuzz,
-        onBuy = { activity?.let(viewModel::buy) },
+        onBuy = onBuy,
         onPause = viewModel::pause,
         onResume = viewModel::resume
     )
@@ -319,18 +207,18 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
                 )
             }
             "caller" -> settings.callerRules.firstOrNull { it.id == id }?.let { rule ->
-                RuleConditionsSheet(rule.name, rule.conditions, defaultWindow, { viewModel.saveCallerRule(rule.copy(conditions = it)) }, close)
+                RuleConditionsSheet(rule.name, rule.conditions, defaultWindow, { viewModel.onHomeAction(HomeAction.SaveCallerRule(rule.copy(conditions = it))) }, close)
             }
             "sender" -> settings.senderRules.firstOrNull { it.id == id }?.let { rule ->
-                RuleConditionsSheet(rule.name, rule.conditions, defaultWindow, { viewModel.saveSenderRule(rule.copy(conditions = it)) }, close, showCooldown = true)
+                RuleConditionsSheet(rule.name, rule.conditions, defaultWindow, { viewModel.onHomeAction(HomeAction.SaveSenderRule(rule.copy(conditions = it))) }, close, showCooldown = true)
             }
             "app" -> settings.appRules.firstOrNull { it.packageName == id }?.let { rule ->
-                RuleConditionsSheet(rule.appName, rule.conditions, defaultWindow, { viewModel.saveAppRule(rule.copy(conditions = it)) }, close, showCooldown = true)
+                RuleConditionsSheet(rule.appName, rule.conditions, defaultWindow, { viewModel.onHomeAction(HomeAction.SaveAppRule(rule.copy(conditions = it))) }, close, showCooldown = true)
             }
             "text" -> TextRuleSheet(
                 rule = settings.textRules.firstOrNull { it.id == id } ?: TextRule(id),
                 defaultWindow = defaultWindow,
-                onSave = viewModel::saveTextRule,
+                onSave = { viewModel.onHomeAction(HomeAction.SaveTextRule(it)) },
                 onDelete = viewModel::deleteTextRule,
                 onDismiss = close
             )
@@ -344,7 +232,7 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
             onDismiss = { pickingApp = false },
             onAppSelected = { packageName, appName ->
                 pickingApp = false
-                viewModel.saveAppRule(AppRule(packageName, appName))
+                viewModel.onHomeAction(HomeAction.SaveAppRule(AppRule(packageName, appName)))
             }
         )
     }
@@ -363,29 +251,12 @@ private val DefaultRow.titleRes: Int
 private const val PICK_CALLER = "caller"
 private const val PICK_SENDER = "sender"
 
-/** Google Health if it's installed, else Bluetooth settings. */
-internal fun googleHealthIntent(context: Context): Intent =
-    GOOGLE_HEALTH_PACKAGES.firstNotNullOfOrNull { context.packageManager.getLaunchIntentForPackage(it) }
-        ?: Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
-
-private val GOOGLE_HEALTH_PACKAGES = listOf("com.google.android.apps.fitness", "com.fitbit.FitbitMobile")
-
-/** The fixes the problem cards offer. */
-data class ProblemActions(
-    val onAllowNearby: () -> Unit = {},
-    val onOpenAppSettings: () -> Unit = {},
-    val onTurnOnBluetooth: () -> Unit = {},
-    val onOpenGoogleHealth: () -> Unit = {},
-    val onAllowNotificationAccess: () -> Unit = {},
-    val onAllowContacts: () -> Unit = {}
-)
-
 @Composable
 fun HomeContent(
     state: HomeUiState,
     environment: Environment,
-    actions: HomeActions,
-    problems: ProblemActions,
+    onAction: (HomeAction) -> Unit = {},
+    problems: ProblemActions = ProblemActions(),
     onTestBuzz: () -> Unit = {},
     onBuy: () -> Unit = {},
     onPause: (PauseLength) -> Unit = {},
@@ -419,7 +290,7 @@ fun HomeContent(
                 onSelect = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
                 // A Bluetooth, Nearby devices or pairing problem below takes the chip's place.
                 trailing = if (environment.canBuzz) {
-                    { BandChip(state.activity.firstOrNull(), state.battery, state.checkingBattery, state.busy, state.paused, state.licence?.entitled != false, onTestBuzz, onPause, onResume) }
+                    { BandChip(state.latestActivity, state.battery, state.checkingBattery, state.busy, state.paused, state.licence?.entitled != false, onTestBuzz, onPause, onResume) }
                 } else null
             )
             // The cards and pages sit on a sheet below the header with the tabs strip.
@@ -451,13 +322,13 @@ fun HomeContent(
                                 if (state.settings.calls && state.settings.callFavourites && !environment.contactsAccess) {
                                     ContactsCard(problems.onAllowContacts)
                                 }
-                                HomeCallsPage(state.settings, actions)
+                                HomeCallsPage(state.settings, onAction)
                             }
                             else -> {
                                 if (state.settings.notifications && state.settings.notifFavourites && !environment.contactsAccess) {
                                     ContactsCard(problems.onAllowContacts)
                                 }
-                                HomeNotifsPage(state.settings, actions)
+                                HomeNotifsPage(state.settings, onAction)
                             }
                         }
                     }
@@ -503,7 +374,7 @@ private fun ProblemCard(environment: Environment, settings: AlertSettings, probl
         }
         !environment.bluetoothOn ->
             Problem(R.string.bluetooth_off_title, R.string.bluetooth_off_status, R.string.bluetooth_off_desc, Icons.Rounded.BluetoothDisabled, R.string.bluetooth_off_btn, Icons.Rounded.Bluetooth, problems.onTurnOnBluetooth)
-        !environment.bandPaired ->
+        environment.bandPaired == false ->
             Problem(R.string.not_paired_title, R.string.not_paired_status, R.string.not_paired_desc, Icons.Rounded.Watch, R.string.not_paired_btn, Icons.AutoMirrored.Rounded.Launch, problems.onOpenGoogleHealth)
         (settings.calls || settings.notifications) && !environment.notificationAccess ->
             Problem(R.string.access_title, R.string.access_status, R.string.access_desc, Icons.Rounded.NotificationsOff, R.string.access_btn, Icons.Rounded.NotificationAdd, problems.onAllowNotificationAccess)
@@ -826,8 +697,6 @@ private fun PreviewHome(state: HomeUiState, environment: Environment = Environme
         HomeContent(
             state = state,
             environment = environment,
-            actions = HomeActions(),
-            problems = ProblemActions(),
             initialPage = initialPage
         )
     }
@@ -853,7 +722,7 @@ fun HomeScreenPreviewOn() {
     PreviewHome(
         HomeUiState(
             settings = previewSettings,
-            activity = listOf(ActivityEntry(atMillis = 1_763_900_000_000, kind = AlertKind.NOTIFICATION, appName = "WhatsApp", tookMillis = 2_800)),
+            latestActivity = ActivityEntry(atMillis = 1_763_900_000_000, kind = AlertKind.NOTIFICATION, appName = "WhatsApp", tookMillis = 2_800),
             battery = BandBattery(percent = 55, charging = false, atMillis = 1_763_900_000_000)
         )
     )

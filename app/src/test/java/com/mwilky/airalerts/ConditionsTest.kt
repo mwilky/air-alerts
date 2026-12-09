@@ -6,68 +6,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
 
-class DndModeTest {
+class ConditionModeTest {
 
     @Test
     fun inheritBlocksOnlyWhenGlobalAndActive() {
-        assertTrue(DndMode.INHERIT.blockedBy(globalEnabled = true, dndActive = true))
-        assertFalse(DndMode.INHERIT.blockedBy(globalEnabled = true, dndActive = false))
-        assertFalse(DndMode.INHERIT.blockedBy(globalEnabled = false, dndActive = true))
+        assertTrue(ConditionMode.INHERIT.blockedBy(globalEnabled = true, active = true))
+        assertFalse(ConditionMode.INHERIT.blockedBy(globalEnabled = true, active = false))
+        assertFalse(ConditionMode.INHERIT.blockedBy(globalEnabled = false, active = true))
     }
 
     @Test
     fun alwaysNeverBlocks() {
-        assertFalse(DndMode.ALWAYS.blockedBy(globalEnabled = true, dndActive = true))
-        assertFalse(DndMode.ALWAYS.blockedBy(globalEnabled = false, dndActive = false))
+        assertFalse(ConditionMode.ALWAYS.blockedBy(globalEnabled = true, active = true))
+        assertFalse(ConditionMode.ALWAYS.blockedBy(globalEnabled = false, active = false))
     }
 
     @Test
-    fun skipBlocksWheneverDndIsActive() {
-        assertTrue(DndMode.SKIP.blockedBy(globalEnabled = false, dndActive = true))
-        assertFalse(DndMode.SKIP.blockedBy(globalEnabled = true, dndActive = false))
-    }
-}
-
-class InUseModeTest {
-
-    @Test
-    fun inheritBlocksOnlyWhenGlobalAndInUse() {
-        assertTrue(InUseMode.INHERIT.blockedBy(globalEnabled = true, inUse = true))
-        assertFalse(InUseMode.INHERIT.blockedBy(globalEnabled = true, inUse = false))
-        assertFalse(InUseMode.INHERIT.blockedBy(globalEnabled = false, inUse = true))
-    }
-
-    @Test
-    fun alwaysNeverBlocks() {
-        assertFalse(InUseMode.ALWAYS.blockedBy(globalEnabled = true, inUse = true))
-        assertFalse(InUseMode.ALWAYS.blockedBy(globalEnabled = false, inUse = false))
-    }
-
-    @Test
-    fun skipBlocksWheneverThePhoneIsInUse() {
-        assertTrue(InUseMode.SKIP.blockedBy(globalEnabled = false, inUse = true))
-        assertFalse(InUseMode.SKIP.blockedBy(globalEnabled = true, inUse = false))
-    }
-}
-
-class QuietHoursModeTest {
-
-    @Test
-    fun inheritBlocksOnlyWhenGlobalAndInWindow() {
-        assertTrue(QuietHoursMode.INHERIT.blockedBy(globalEnabled = true, inQuietHours = true))
-        assertFalse(QuietHoursMode.INHERIT.blockedBy(globalEnabled = true, inQuietHours = false))
-        assertFalse(QuietHoursMode.INHERIT.blockedBy(globalEnabled = false, inQuietHours = true))
-    }
-
-    @Test
-    fun alwaysNeverBlocks() {
-        assertFalse(QuietHoursMode.ALWAYS.blockedBy(globalEnabled = true, inQuietHours = true))
-    }
-
-    @Test
-    fun skipBlocksWheneverTheWindowIsActive() {
-        assertTrue(QuietHoursMode.SKIP.blockedBy(globalEnabled = false, inQuietHours = true))
-        assertFalse(QuietHoursMode.SKIP.blockedBy(globalEnabled = true, inQuietHours = false))
+    fun skipBlocksWheneverActive() {
+        assertTrue(ConditionMode.SKIP.blockedBy(globalEnabled = false, active = true))
+        assertFalse(ConditionMode.SKIP.blockedBy(globalEnabled = true, active = false))
     }
 }
 
@@ -155,9 +112,9 @@ class WeeklyQuietHoursTest {
     @Test
     fun aRuleWithItsOwnWindowIgnoresTheWeek() {
         val week = List(7) { QuietWindow(0, 0, enabled = false) }
-        assertTrue(quietHoursBlocked(QuietHoursMode.SKIP, false, week, 22 * 60, 7 * 60, at(DayOfWeek.SATURDAY, 23)))
-        assertFalse(quietHoursBlocked(QuietHoursMode.INHERIT, true, week, null, null, at(DayOfWeek.SATURDAY, 23)))
-        assertTrue(quietHoursBlocked(QuietHoursMode.SKIP, false, List(7) { main }, null, null, at(DayOfWeek.SATURDAY, 23)))
+        assertTrue(quietHoursBlocked(ConditionMode.SKIP, false, week, 22 * 60, 7 * 60, at(DayOfWeek.SATURDAY, 23)))
+        assertFalse(quietHoursBlocked(ConditionMode.INHERIT, true, week, null, null, at(DayOfWeek.SATURDAY, 23)))
+        assertTrue(quietHoursBlocked(ConditionMode.SKIP, false, List(7) { main }, null, null, at(DayOfWeek.SATURDAY, 23)))
     }
 }
 
@@ -186,10 +143,10 @@ class ConditionsBlockTest {
 
     @Test
     fun aRuleCanBuzzThroughOrStayQuietInDnd() {
-        assertFalse(blocks(RuleConditions(dnd = DndMode.ALWAYS), hidden = true, on = true))
+        assertFalse(blocks(RuleConditions(dnd = ConditionMode.ALWAYS), hidden = true, on = true))
         // Staying quiet applies whenever Do Not Disturb is on, even for what it lets through.
-        assertTrue(blocks(RuleConditions(dnd = DndMode.SKIP), s = settings.copy(dndQuiet = false), hidden = false, on = true))
-        assertFalse(blocks(RuleConditions(dnd = DndMode.SKIP), hidden = false, on = false))
+        assertTrue(blocks(RuleConditions(dnd = ConditionMode.SKIP), s = settings.copy(dndQuiet = false), hidden = false, on = true))
+        assertFalse(blocks(RuleConditions(dnd = ConditionMode.SKIP), hidden = false, on = false))
     }
 
     @Test
@@ -203,25 +160,25 @@ class ConditionsBlockTest {
 
     @Test
     fun aRuleCanBuzzThroughOrStayQuietWhileInUse() {
-        assertFalse(blocks(RuleConditions(inUse = InUseMode.ALWAYS), s = settings.copy(inUseQuiet = true), inUse = true))
-        assertTrue(blocks(RuleConditions(inUse = InUseMode.SKIP), inUse = true))
-        assertFalse(blocks(RuleConditions(inUse = InUseMode.SKIP), inUse = false))
+        assertFalse(blocks(RuleConditions(inUse = ConditionMode.ALWAYS), s = settings.copy(inUseQuiet = true), inUse = true))
+        assertTrue(blocks(RuleConditions(inUse = ConditionMode.SKIP), inUse = true))
+        assertFalse(blocks(RuleConditions(inUse = ConditionMode.SKIP), inUse = false))
     }
 
     @Test
     fun quietHoursFollowTheTabUnlessTheRuleSaysOtherwise() {
         assertTrue(blocks(RuleConditions(), now = night))
         assertFalse(blocks(RuleConditions(), now = noon))
-        assertFalse(blocks(RuleConditions(quiet = QuietHoursMode.ALWAYS), now = night))
-        assertTrue(blocks(RuleConditions(quiet = QuietHoursMode.SKIP, quietStart = 9 * 60, quietEnd = 17 * 60), s = settings.copy(quietHours = false), now = noon))
+        assertFalse(blocks(RuleConditions(quiet = ConditionMode.ALWAYS), now = night))
+        assertTrue(blocks(RuleConditions(quiet = ConditionMode.SKIP, quietStart = 9 * 60, quietEnd = 17 * 60), s = settings.copy(quietHours = false), now = noon))
     }
 
     @Test
     fun conditionsSurviveJsonAndOnlyOverridesAreStored() {
-        val c = RuleConditions(DndMode.SKIP, QuietHoursMode.SKIP, 21 * 60, 6 * 60)
+        val c = RuleConditions(ConditionMode.SKIP, ConditionMode.SKIP, 21 * 60, 6 * 60)
         assertEquals(c, RuleConditions.fromJson(c.toJson().toString()))
         assertEquals(RuleConditions(), RuleConditions.fromJson("not json"))
-        val inUse = RuleConditions(inUse = InUseMode.SKIP)
+        val inUse = RuleConditions(inUse = ConditionMode.SKIP)
         assertEquals(inUse, RuleConditions.fromJson(inUse.toJson().toString()))
         assertFalse(inUse.isDefault)
         // Saved before the in use setting existed: it follows the Settings tab.
@@ -233,7 +190,7 @@ class ConditionsBlockTest {
 
     @Test
     fun theMatchingRowSuppliesTheConditions() {
-        val fav = RuleConditions(dnd = DndMode.ALWAYS)
+        val fav = RuleConditions(dnd = ConditionMode.ALWAYS)
         val s = settings.copy(callFavourites = true, callFavouritesWhen = fav)
         assertEquals(fav, RuleMatch.callMatch(s, "Alex", { true }) { true }.conditions)
         assertEquals(RuleConditions(), RuleMatch.callMatch(s, "Sam", { false }) { true }.conditions)

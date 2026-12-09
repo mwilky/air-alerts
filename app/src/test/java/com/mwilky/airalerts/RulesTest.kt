@@ -101,7 +101,7 @@ class RulesTest {
     fun textRulesSurviveJson() {
         val rules = listOf(
             TextRule("a", TextMatch(TextMatchField.ANY, TextMatchType.EQUALS, "urgent, ASAP", "com.mail", "Mail"), buzz = false,
-                conditions = RuleConditions(dnd = DndMode.ALWAYS)),
+                conditions = RuleConditions(dnd = ConditionMode.ALWAYS)),
             TextRule("b", TextMatch(text = "Delivery"))
         )
         assertEquals(rules, RuleJson.decodeTexts(RuleJson.encodeTexts(rules)))

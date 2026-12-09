@@ -32,7 +32,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -49,6 +48,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mwilky.airalerts.ui.OnboardingScreen
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -57,19 +57,18 @@ import com.mwilky.airalerts.ui.AirAlertsTheme
 import com.mwilky.airalerts.ui.BuzzesScreen
 import com.mwilky.airalerts.ui.ConditionsScreen
 import com.mwilky.airalerts.ui.HomeScreen
+import com.mwilky.airalerts.ui.HomeViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as AirAlertsApp
-        val store = app.store
-        // Starts the trial clock on first open and connects to Google Play for the unlock.
-        app.licensing
+        val onBuy = { app.licensing.purchase(this@MainActivity) }
         setContent {
             AirAlertsTheme {
-                val onboarded by store.onboarded.collectAsStateWithLifecycle(initialValue = null)
-                val scope = rememberCoroutineScope()
+                val viewModel: HomeViewModel = viewModel()
+                val onboarded by viewModel.onboarded.collectAsStateWithLifecycle()
                 // Onboarding hands over to the tabs from the side, and back the way it came.
                 val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
                 val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
@@ -91,8 +90,8 @@ class MainActivity : ComponentActivity() {
                         null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             LoadingIndicator()
                         }
-                        false -> OnboardingScreen(onComplete = { scope.launch { store.completeOnboarding() } })
-                        true -> MainAppNavigation()
+                        false -> OnboardingScreen(onComplete = viewModel::completeOnboarding, onBuy = onBuy)
+                        true -> MainAppNavigation(onBuy = onBuy)
                     }
                 }
             }
@@ -101,8 +100,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Picks up a purchase made, restored or refunded while the app was away.
-        (application as AirAlertsApp).licensing.refreshPurchases()
+        val app = application as AirAlertsApp
+        // Picks up a purchase made, restored or refunded, and permission/Bluetooth changes while away.
+        app.licensing.refreshPurchases()
+        app.environment.refresh()
     }
 }
 
@@ -113,7 +114,7 @@ private enum class NavTab(val titleRes: Int, val icon: ImageVector) {
 }
 
 @Composable
-private fun MainAppNavigation() {
+private fun MainAppNavigation(onBuy: () -> Unit) {
     var selectedTab by rememberSaveable { mutableStateOf(NavTab.HOME) }
 
     Scaffold(
@@ -137,7 +138,7 @@ private fun MainAppNavigation() {
             label = "NavTabAnimation"
         ) { tab ->
             when (tab) {
-                NavTab.HOME -> HomeScreen()
+                NavTab.HOME -> HomeScreen(onBuy = onBuy)
                 NavTab.SETTINGS -> ConditionsScreen()
                 NavTab.BUZZES -> BuzzesScreen()
             }

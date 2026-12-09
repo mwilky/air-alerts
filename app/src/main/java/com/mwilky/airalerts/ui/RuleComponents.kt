@@ -78,10 +78,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import com.mwilky.airalerts.ConditionMode
 import com.mwilky.airalerts.Cooldown
-import com.mwilky.airalerts.DndMode
-import com.mwilky.airalerts.InUseMode
-import com.mwilky.airalerts.QuietHoursMode
 import com.mwilky.airalerts.RuleConditions
 import com.mwilky.airalerts.band.BuzzPattern
 
@@ -331,21 +329,14 @@ fun RuleListItem(
 @Composable
 fun ConditionChips(conditions: RuleConditions, modifier: Modifier = Modifier) {
     val chips = buildList {
-        when (conditions.dnd) {
-            DndMode.INHERIT -> Unit
-            DndMode.ALWAYS -> add(Triple(Icons.Rounded.DoNotDisturbOn, R.string.chip_dnd_always, true))
-            DndMode.SKIP -> add(Triple(Icons.Rounded.DoNotDisturbOn, R.string.chip_dnd_skip, false))
+        fun addMode(mode: ConditionMode, icon: ImageVector, alwaysRes: Int, skipRes: Int) = when (mode) {
+            ConditionMode.INHERIT -> Unit
+            ConditionMode.ALWAYS -> add(Triple(icon, alwaysRes, true))
+            ConditionMode.SKIP -> add(Triple(icon, skipRes, false))
         }
-        when (conditions.inUse) {
-            InUseMode.INHERIT -> Unit
-            InUseMode.ALWAYS -> add(Triple(Icons.Rounded.Smartphone, R.string.chip_in_use_always, true))
-            InUseMode.SKIP -> add(Triple(Icons.Rounded.Smartphone, R.string.chip_in_use_skip, false))
-        }
-        when (conditions.quiet) {
-            QuietHoursMode.INHERIT -> Unit
-            QuietHoursMode.ALWAYS -> add(Triple(Icons.Rounded.Bedtime, R.string.chip_quiet_always, true))
-            QuietHoursMode.SKIP -> add(Triple(Icons.Rounded.Bedtime, R.string.chip_quiet_skip, false))
-        }
+        addMode(conditions.dnd, Icons.Rounded.DoNotDisturbOn, R.string.chip_dnd_always, R.string.chip_dnd_skip)
+        addMode(conditions.inUse, Icons.Rounded.Smartphone, R.string.chip_in_use_always, R.string.chip_in_use_skip)
+        addMode(conditions.quiet, Icons.Rounded.Bedtime, R.string.chip_quiet_always, R.string.chip_quiet_skip)
         when (conditions.pattern) {
             null -> Unit
             BuzzPattern.SINGLE -> add(Triple(Icons.Rounded.Vibration, R.string.chip_pattern_single, true))

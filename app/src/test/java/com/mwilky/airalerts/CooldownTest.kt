@@ -102,7 +102,7 @@ class CooldownJsonTest {
             assertFalse(c.isDefault)
             assertEquals(c, RuleConditions.fromJson(c.toJson().toString()))
         }
-        val all = RuleConditions(DndMode.SKIP, QuietHoursMode.SKIP, 21 * 60, 6 * 60, inUse = InUseMode.ALWAYS, cooldown = Cooldown.FIVE_MINUTES)
+        val all = RuleConditions(ConditionMode.SKIP, ConditionMode.SKIP, 21 * 60, 6 * 60, inUse = ConditionMode.ALWAYS, cooldown = Cooldown.FIVE_MINUTES)
         assertEquals(all, RuleConditions.fromJson(all.toJson().toString()))
     }
 
@@ -113,7 +113,7 @@ class CooldownJsonTest {
         // Saved before cooldowns existed: it follows the Settings tab.
         val old = RuleConditions.fromJson("""{"dnd":"SKIP","inUse":"INHERIT","quiet":"INHERIT","pattern":"LONG"}""")
         assertEquals(null, old.cooldown)
-        assertEquals(RuleConditions(dnd = DndMode.SKIP, pattern = BuzzPattern.LONG), old)
+        assertEquals(RuleConditions(dnd = ConditionMode.SKIP, pattern = BuzzPattern.LONG), old)
         assertEquals(null, RuleConditions.fromJson("""{"cooldown":"NOT_A_COOLDOWN"}""").cooldown)
     }
 }

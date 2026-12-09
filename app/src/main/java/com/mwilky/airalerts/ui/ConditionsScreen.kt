@@ -29,10 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mwilky.airalerts.AlertSettings
+import com.mwilky.airalerts.ConditionMode
 import com.mwilky.airalerts.Cooldown
-import com.mwilky.airalerts.DndMode
-import com.mwilky.airalerts.InUseMode
-import com.mwilky.airalerts.QuietHoursMode
 import com.mwilky.airalerts.QuietHoursRepeat
 import com.mwilky.airalerts.QuietHoursSchedule
 import com.mwilky.airalerts.QuietWindow
@@ -46,19 +44,19 @@ import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 
 /** What the Settings tab can change. */
-data class ConditionsActions(
-    val onChangePattern: (BuzzPattern) -> Unit = {},
-    val onTryPattern: (BuzzPattern) -> Unit = {},
-    val onChangeRingSpeed: (RingSpeed) -> Unit = {},
-    val onChangeCooldown: (Cooldown) -> Unit = {},
-    val onToggleDnd: (Boolean) -> Unit = {},
-    val onToggleInUse: (Boolean) -> Unit = {},
-    val onToggleQuietHours: (Boolean) -> Unit = {},
-    val onChangeWindow: (start: Int, end: Int) -> Unit = { _, _ -> },
-    val onChangeRepeat: (QuietHoursRepeat) -> Unit = {},
-    val onChangeWeekend: (start: Int, end: Int) -> Unit = { _, _ -> },
-    val onChangeDay: (DayOfWeek, QuietWindow) -> Unit = { _, _ -> }
-)
+sealed interface ConditionsAction {
+    data class ChangePattern(val pattern: BuzzPattern) : ConditionsAction
+    data class TryPattern(val pattern: BuzzPattern) : ConditionsAction
+    data class ChangeRingSpeed(val speed: RingSpeed) : ConditionsAction
+    data class ChangeCooldown(val cooldown: Cooldown) : ConditionsAction
+    data class ToggleDnd(val on: Boolean) : ConditionsAction
+    data class ToggleInUse(val on: Boolean) : ConditionsAction
+    data class ToggleQuietHours(val on: Boolean) : ConditionsAction
+    data class ChangeWindow(val start: Int, val end: Int) : ConditionsAction
+    data class ChangeRepeat(val repeat: QuietHoursRepeat) : ConditionsAction
+    data class ChangeWeekend(val start: Int, val end: Int) : ConditionsAction
+    data class ChangeDay(val day: DayOfWeek, val window: QuietWindow) : ConditionsAction
+}
 
 /**
  * The Settings tab: the buzz pattern, Do Not Disturb, the phone being in use and quiet hours, which
@@ -66,23 +64,11 @@ data class ConditionsActions(
  */
 @Composable
 fun ConditionsScreen(viewModel: HomeViewModel = viewModel()) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val state by viewModel.conditionsState.collectAsStateWithLifecycle()
     ConditionsContent(
         settings = state.settings,
-        canTry = rememberEnvironment().canBuzz && state.licence?.entitled != false && !state.busy,
-        actions = ConditionsActions(
-            onChangePattern = viewModel::setBuzzPattern,
-            onTryPattern = viewModel::tryPattern,
-            onChangeRingSpeed = viewModel::setRingSpeed,
-            onChangeCooldown = viewModel::setCooldown,
-            onToggleDnd = viewModel::setDndQuiet,
-            onToggleInUse = viewModel::setInUseQuiet,
-            onToggleQuietHours = viewModel::setQuietHours,
-            onChangeWindow = viewModel::setQuietWindow,
-            onChangeRepeat = viewModel::setQuietRepeat,
-            onChangeWeekend = viewModel::setQuietWeekend,
-            onChangeDay = viewModel::setQuietDay
-        )
+        onAction = viewModel::onConditionsAction,
+        canTry = state.environment.canBuzz && state.entitled && !state.busy
     )
 }
 
@@ -101,7 +87,7 @@ private sealed interface QuietTarget {
 private data class QuietTimeEdit(val target: QuietTarget, val end: Boolean, val pendingStart: Int? = null)
 
 @Composable
-fun ConditionsContent(settings: AlertSettings, actions: ConditionsActions, canTry: Boolean = true) {
+fun ConditionsContent(settings: AlertSettings, onAction: (ConditionsAction) -> Unit = {}, canTry: Boolean = true) {
     val locale = LocalConfiguration.current.locales[0]
     val weekendDays = remember(locale) { localeWeekendDays(locale) }
     val firstDay = remember(locale) { WeekFields.of(locale).firstDayOfWeek }
@@ -136,7 +122,7 @@ fun ConditionsContent(settings: AlertSettings, actions: ConditionsActions, canTr
                 ConnectedChoice(
                     options = BuzzPattern.entries.map { it to patternLabel(it) },
                     selected = settings.buzzPattern,
-                    onSelect = actions.onChangePattern
+                    onSelect = { onAction(ConditionsAction.ChangePattern(it)) }
                 )
                 AnimatedText(
                     text = patternDescription(settings.buzzPattern),
@@ -145,7 +131,7 @@ fun ConditionsContent(settings: AlertSettings, actions: ConditionsActions, canTr
                 )
             }
             OutlinedButton(
-                onClick = { actions.onTryPattern(settings.buzzPattern) },
+                onClick = { onAction(ConditionsAction.TryPattern(settings.buzzPattern)) },
                 enabled = canTry,
                 modifier = Modifier.fillMaxWidth(),
                 shapes = ButtonDefaults.shapes()
@@ -167,14 +153,14 @@ fun ConditionsContent(settings: AlertSettings, actions: ConditionsActions, canTr
                     RingSpeed.SLOW to stringResource(R.string.ring_gap_slow)
                 ),
                 selected = settings.ringSpeed,
-                onSelect = actions.onChangeRingSpeed
+                onSelect = { onAction(ConditionsAction.ChangeRingSpeed(it)) }
             )
             ChoiceGroup(
                 title = stringResource(R.string.cooldown_title),
                 description = cooldownDescription(settings.cooldown),
                 options = Cooldown.entries.map { it to cooldownLabel(it) },
                 selected = settings.cooldown,
-                onSelect = actions.onChangeCooldown
+                onSelect = { onAction(ConditionsAction.ChangeCooldown(it)) }
             )
         }
 
@@ -190,7 +176,7 @@ fun ConditionsContent(settings: AlertSettings, actions: ConditionsActions, canTr
                     title = stringResource(R.string.conditions_dnd_title),
                     description = stringResource(R.string.conditions_dnd_desc),
                     checked = settings.dndQuiet,
-                    onCheckedChange = actions.onToggleDnd
+                    onCheckedChange = { onAction(ConditionsAction.ToggleDnd(it)) }
                 )
                 SwitchRow(
                     index = 1,
@@ -198,7 +184,7 @@ fun ConditionsContent(settings: AlertSettings, actions: ConditionsActions, canTr
                     title = stringResource(R.string.conditions_in_use_title),
                     description = stringResource(R.string.conditions_in_use_desc),
                     checked = settings.inUseQuiet,
-                    onCheckedChange = actions.onToggleInUse
+                    onCheckedChange = { onAction(ConditionsAction.ToggleInUse(it)) }
                 )
                 SwitchRow(
                     index = 2,
@@ -206,7 +192,7 @@ fun ConditionsContent(settings: AlertSettings, actions: ConditionsActions, canTr
                     title = stringResource(R.string.conditions_quiet_hours_title),
                     description = stringResource(R.string.conditions_quiet_hours_desc),
                     checked = settings.quietHours,
-                    onCheckedChange = actions.onToggleQuietHours
+                    onCheckedChange = { onAction(ConditionsAction.ToggleQuietHours(it)) }
                 )
             }
 
@@ -228,7 +214,7 @@ fun ConditionsContent(settings: AlertSettings, actions: ConditionsActions, canTr
                             QuietHoursRepeat.EACH_DAY to stringResource(R.string.conditions_quiet_hours_custom)
                         ),
                         selected = schedule.repeat,
-                        onSelect = actions.onChangeRepeat
+                        onSelect = { onAction(ConditionsAction.ChangeRepeat(it)) }
                     )
                     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
                     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
@@ -274,7 +260,7 @@ fun ConditionsContent(settings: AlertSettings, actions: ConditionsActions, canTr
                                             day = day.getDisplayName(TextStyle.FULL, locale),
                                             window = window,
                                             onClick = { editing = QuietTimeEdit(QuietTarget.Day(day), end = false) },
-                                            onEnabledChange = { actions.onChangeDay(day, window.copy(enabled = it)) }
+                                            onEnabledChange = { onAction(ConditionsAction.ChangeDay(day, window.copy(enabled = it))) }
                                         )
                                     }
                                 }
@@ -311,13 +297,13 @@ fun ConditionsContent(settings: AlertSettings, actions: ConditionsActions, canTr
                 onConfirm = { minutes ->
                     editing = null
                     when (val target = edit.target) {
-                        QuietTarget.Main -> if (edit.end) actions.onChangeWindow(window.startMinutes, minutes)
-                            else actions.onChangeWindow(minutes, window.endMinutes)
-                        QuietTarget.Weekend -> if (edit.end) actions.onChangeWeekend(window.startMinutes, minutes)
-                            else actions.onChangeWeekend(minutes, window.endMinutes)
+                        QuietTarget.Main -> if (edit.end) onAction(ConditionsAction.ChangeWindow(window.startMinutes, minutes))
+                            else onAction(ConditionsAction.ChangeWindow(minutes, window.endMinutes))
+                        QuietTarget.Weekend -> if (edit.end) onAction(ConditionsAction.ChangeWeekend(window.startMinutes, minutes))
+                            else onAction(ConditionsAction.ChangeWeekend(minutes, window.endMinutes))
                         // Picking a day's times switches it on.
                         is QuietTarget.Day -> if (edit.end) {
-                            actions.onChangeDay(target.day, QuietWindow(edit.pendingStart ?: window.startMinutes, minutes))
+                            onAction(ConditionsAction.ChangeDay(target.day, QuietWindow(edit.pendingStart ?: window.startMinutes, minutes)))
                         } else {
                             editing = edit.copy(end = true, pendingStart = minutes)
                         }
@@ -452,10 +438,12 @@ fun RuleConditionsSheet(
 ) {
     var editingEnd by remember { mutableStateOf<Boolean?>(null) }
     val window = QuietWindow(conditions.quietStart ?: defaultWindow.startMinutes, conditions.quietEnd ?: defaultWindow.endMinutes)
-    val modes = listOf(
-        stringResource(R.string.editor_mode_default),
-        stringResource(R.string.editor_mode_always),
-        stringResource(R.string.editor_mode_skip)
+    val modeOptions = ConditionMode.entries.zip(
+        listOf(
+            stringResource(R.string.editor_mode_default),
+            stringResource(R.string.editor_mode_always),
+            stringResource(R.string.editor_mode_skip)
+        )
     )
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -473,12 +461,12 @@ fun RuleConditionsSheet(
                 title = stringResource(R.string.editor_dnd_title),
                 description = stringResource(
                     when (conditions.dnd) {
-                        DndMode.INHERIT -> R.string.editor_dnd_desc_default
-                        DndMode.ALWAYS -> R.string.editor_dnd_desc_always
-                        DndMode.SKIP -> R.string.editor_dnd_desc_skip
+                        ConditionMode.INHERIT -> R.string.editor_dnd_desc_default
+                        ConditionMode.ALWAYS -> R.string.editor_dnd_desc_always
+                        ConditionMode.SKIP -> R.string.editor_dnd_desc_skip
                     }
                 ),
-                options = DndMode.entries.zip(modes),
+                options = modeOptions,
                 selected = conditions.dnd,
                 onSelect = { onChange(conditions.copy(dnd = it)) }
             )
@@ -486,12 +474,12 @@ fun RuleConditionsSheet(
                 title = stringResource(R.string.editor_in_use_title),
                 description = stringResource(
                     when (conditions.inUse) {
-                        InUseMode.INHERIT -> R.string.editor_in_use_desc_default
-                        InUseMode.ALWAYS -> R.string.editor_in_use_desc_always
-                        InUseMode.SKIP -> R.string.editor_in_use_desc_skip
+                        ConditionMode.INHERIT -> R.string.editor_in_use_desc_default
+                        ConditionMode.ALWAYS -> R.string.editor_in_use_desc_always
+                        ConditionMode.SKIP -> R.string.editor_in_use_desc_skip
                     }
                 ),
-                options = InUseMode.entries.zip(modes),
+                options = modeOptions,
                 selected = conditions.inUse,
                 onSelect = { onChange(conditions.copy(inUse = it)) }
             )
@@ -500,17 +488,17 @@ fun RuleConditionsSheet(
                     title = stringResource(R.string.editor_quiet_title),
                     description = stringResource(
                         when (conditions.quiet) {
-                            QuietHoursMode.INHERIT -> R.string.editor_quiet_desc_default
-                            QuietHoursMode.ALWAYS -> R.string.editor_quiet_desc_always
-                            QuietHoursMode.SKIP -> R.string.editor_quiet_desc_skip
+                            ConditionMode.INHERIT -> R.string.editor_quiet_desc_default
+                            ConditionMode.ALWAYS -> R.string.editor_quiet_desc_always
+                            ConditionMode.SKIP -> R.string.editor_quiet_desc_skip
                         }
                     ),
-                    options = QuietHoursMode.entries.zip(modes),
+                    options = modeOptions,
                     selected = conditions.quiet,
                     onSelect = { mode ->
                         // Staying quiet keeps its own times, first taken from the Settings tab's.
                         onChange(
-                            if (mode == QuietHoursMode.SKIP) {
+                            if (mode == ConditionMode.SKIP) {
                                 conditions.copy(quiet = mode, quietStart = window.startMinutes, quietEnd = window.endMinutes)
                             } else {
                                 conditions.copy(quiet = mode)
@@ -519,7 +507,7 @@ fun RuleConditionsSheet(
                     }
                 )
                 AnimatedVisibility(
-                    visible = conditions.quiet == QuietHoursMode.SKIP,
+                    visible = conditions.quiet == ConditionMode.SKIP,
                     enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
                         fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
                     exit = shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
@@ -585,8 +573,7 @@ fun ConditionsScreenPreview() {
                 cooldown = Cooldown.FIVE_MINUTES,
                 quietHours = true,
                 quietSchedule = QuietHoursSchedule(QuietHoursRepeat.WEEKDAYS_WEEKENDS, QuietWindow(23 * 60 + 30, 9 * 60))
-            ),
-            actions = ConditionsActions()
+            )
         )
     }
 }

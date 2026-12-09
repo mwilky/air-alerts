@@ -2,14 +2,6 @@
 
 package com.mwilky.airalerts.ui
 
-import android.Manifest
-import android.bluetooth.BluetoothAdapter
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
-import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -42,7 +34,6 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -61,6 +52,7 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
+import com.mwilky.airalerts.Environment
 import com.mwilky.airalerts.band.BuzzRun
 import com.mwilky.airalerts.Licensing
 import com.mwilky.airalerts.band.BuzzStep
@@ -121,35 +113,11 @@ internal fun stepStyle(step: OnboardingStep): StepStyle {
  * Finishing turns buzzes on.
  */
 @Composable
-fun OnboardingScreen(onComplete: () -> Unit, viewModel: HomeViewModel = viewModel()) {
-    val context = LocalContext.current
-    val activity = LocalActivity.current
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+fun OnboardingScreen(onComplete: () -> Unit, onBuy: () -> Unit = {}, viewModel: HomeViewModel = viewModel()) {
+    val state by viewModel.onboardingState.collectAsStateWithLifecycle()
     var currentStep by rememberSaveable { mutableStateOf(OnboardingStep.WELCOME) }
-
-    var refresh by remember { mutableIntStateOf(0) }
-    var askedNearby by rememberSaveable { mutableStateOf(false) }
-    val environment = rememberEnvironment(askedNearby, refresh)
-
-    val openAppSettings = {
-        context.startActivity(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-        )
-    }
-    val nearbyLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        askedNearby = true
-        refresh++
-    }
-    val enableBluetooth = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        refresh++
-    }
-    val contactsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        // Android stops asking after the second refusal; settings is the only way then.
-        if (!granted && activity?.shouldShowRequestPermissionRationale(Manifest.permission.READ_CONTACTS) == false) {
-            openAppSettings()
-        }
-        refresh++
-    }
+    val envSupport = rememberEnvironmentSupport(state.environment, viewModel::refreshEnvironment)
+    val environment = envSupport.environment
 
     // Only a buzz sent from the last step counts as its success, not one from before setup.
     var testStepFrom by rememberSaveable { mutableLongStateOf(Long.MAX_VALUE) }
@@ -198,18 +166,18 @@ fun OnboardingScreen(onComplete: () -> Unit, viewModel: HomeViewModel = viewMode
             OnboardingStep.BAND -> BandStepContent(
                 environment = environment,
                 onAllowNearby = {
-                    if (environment.canAskNearby) nearbyLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT) else openAppSettings()
+                    if (environment.canAskNearby) envSupport.actions.onAllowNearby() else envSupport.actions.onOpenAppSettings()
                 },
-                onTurnOnBluetooth = { enableBluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) },
-                onOpenGoogleHealth = { context.startActivity(googleHealthIntent(context)) }
+                onTurnOnBluetooth = envSupport.actions.onTurnOnBluetooth,
+                onOpenGoogleHealth = envSupport.actions.onOpenGoogleHealth
             )
             OnboardingStep.PERMISSIONS -> PermissionsStepContent(
                 environment = environment,
-                onAllowNotificationAccess = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
-                onAllowContacts = { contactsLauncher.launch(Manifest.permission.READ_CONTACTS) }
+                onAllowNotificationAccess = envSupport.actions.onAllowNotificationAccess,
+                onAllowContacts = envSupport.actions.onAllowContacts
             )
             OnboardingStep.TRIAL -> state.licence?.let { licence ->
-                TrialStepContent(status = licence, onBuy = { activity?.let(viewModel::buy) })
+                TrialStepContent(status = licence, onBuy = onBuy)
             }
             OnboardingStep.TEST -> TestStepContent(
                 busy = state.busy,
@@ -602,17 +570,17 @@ private fun BandStepContent(
             }
         },
         {
-            when {
+            when (environment.bandPaired) {
                 // Pairing can only be checked once Nearby devices is allowed; until then it's not done.
-                !environment.nearbyAllowed -> StandardDiagnosticCard(
+                null -> StandardDiagnosticCard(
                     title = stringResource(R.string.band_title),
                     subtitle = stringResource(R.string.paired_unknown_desc),
                     icon = Icons.Rounded.Watch,
                     statusText = stringResource(R.string.paired_unknown_status),
                     isOk = false
                 )
-                environment.bandPaired -> OkCard(R.string.band_title, R.string.paired_status, R.string.paired_desc)
-                else -> Problem(R.string.not_paired_title, R.string.not_paired_status, R.string.not_paired_desc, Icons.Rounded.Watch, R.string.not_paired_btn, Icons.AutoMirrored.Rounded.Launch, onOpenGoogleHealth)
+                true -> OkCard(R.string.band_title, R.string.paired_status, R.string.paired_desc)
+                false -> Problem(R.string.not_paired_title, R.string.not_paired_status, R.string.not_paired_desc, Icons.Rounded.Watch, R.string.not_paired_btn, Icons.AutoMirrored.Rounded.Launch, onOpenGoogleHealth)
             }
         },
         {
