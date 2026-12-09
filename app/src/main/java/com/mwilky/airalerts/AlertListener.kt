@@ -12,6 +12,7 @@ import android.os.PowerManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -22,6 +23,9 @@ import kotlinx.coroutines.launch
 class AlertListener : NotificationListenerService() {
     private val app get() = application as AirAlertsApp
 
+    /** Guards [buzzedCalls] and [ringingCalls] across Binder callback threads. */
+    private val callLock = Any()
+
     /** Calls start one buzz each, not another for every update while they ring. */
     private val buzzedCalls = mutableSetOf<String>()
 
@@ -29,7 +33,7 @@ class AlertListener : NotificationListenerService() {
     private val ringingCalls = mutableMapOf<String, MutableStateFlow<Boolean>>()
 
     /** Last buzz per notification key, so an update re-posting it doesn't buzz again. */
-    private val recent = mutableMapOf<String, Long>()
+    private val recent = RecentNotificationTracker(REPEAT_GAP_MS)
 
     /** Last buzz per chat or app, for the cooldown. Checked on the app's scope, so it locks itself. */
     private val cooldowns = CooldownTracker()
@@ -40,7 +44,7 @@ class AlertListener : NotificationListenerService() {
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         // A call we buzzed for still counts once answered: Android 12's Phone app drops the call
         // category from the notification then, and that update is what ends the ringing.
-        val isCall = n.category == Notification.CATEGORY_CALL || sbn.key in buzzedCalls
+        val isCall = n.category == Notification.CATEGORY_CALL || synchronized(callLock) { sbn.key in buzzedCalls }
         val ranking = Ranking().also { rankingMap.getRanking(sbn.key, it) }
         // What Do Not Disturb hides, and whether it's on at all; the matching rule decides.
         val dndHidden = !ranking.matchesInterruptionFilter()
@@ -50,29 +54,32 @@ class AlertListener : NotificationListenerService() {
             !getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
         var ringing: MutableStateFlow<Boolean>? = null
+        val onlyAlertOnce = n.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0
         val kind = if (isCall) {
             val type = callType(n)
             Log.d(TAG, "call ${sbn.packageName} type $type")
-            if (sbn.key in buzzedCalls) {
-                // The same call updated: answered (ongoing) or being screened ends the ringing.
-                if (type != Notification.CallStyle.CALL_TYPE_INCOMING) ringingCalls[sbn.key]?.value = false
-                return
+            val skip = synchronized(callLock) {
+                if (sbn.key in buzzedCalls) {
+                    // The same call updated: answered (ongoing) or being screened ends the ringing.
+                    if (type != Notification.CallStyle.CALL_TYPE_INCOMING) ringingCalls[sbn.key]?.value = false
+                    true
+                } else if (type == Notification.CallStyle.CALL_TYPE_ONGOING || type == Notification.CallStyle.CALL_TYPE_SCREENING) {
+                    // A call you make, or one already answered or being screened, doesn't buzz.
+                    true
+                } else {
+                    buzzedCalls += sbn.key
+                    // Apps that don't say the call's type get the old single buzz.
+                    if (type == Notification.CallStyle.CALL_TYPE_INCOMING) {
+                        ringing = MutableStateFlow(true).also { ringingCalls[sbn.key] = it }
+                    }
+                    false
+                }
             }
-            // A call you make, or one already answered or being screened, doesn't buzz.
-            if (type == Notification.CallStyle.CALL_TYPE_ONGOING || type == Notification.CallStyle.CALL_TYPE_SCREENING) return
-            buzzedCalls += sbn.key
-            // Apps that don't say the call's type get the old single buzz.
-            if (type == Notification.CallStyle.CALL_TYPE_INCOMING) {
-                ringing = MutableStateFlow(true).also { ringingCalls[sbn.key] = it }
-            }
+            if (skip) return
             AlertKind.CALL
         } else {
             if (sbn.isOngoing || ranking.importance < NotificationManager.IMPORTANCE_DEFAULT) return
-            val now = System.currentTimeMillis()
-            val last = recent[sbn.key]
-            if (last != null && (n.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0 || now - last < REPEAT_GAP_MS)) return
-            recent[sbn.key] = now
-            if (recent.size > 200) recent.keys.take(100).forEach(recent::remove)
+            if (recent.isSuppressed(sbn.key, onlyAlertOnce, System.currentTimeMillis())) return
             AlertKind.NOTIFICATION
         }
         val appName = appLabel(sbn.packageName)
@@ -88,36 +95,49 @@ class AlertListener : NotificationListenerService() {
             conversationTitle = n.extras?.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString(),
             sender = title
         )
-        app.scope.launch {
+        app.scope.launch(Dispatchers.IO) {
             val settings = app.store.currentSettings()
-            val isFavourite = { name: String -> Contacts.isFavourite(this@AlertListener, name) }
+            val contact = lazy(LazyThreadSafetyMode.NONE) { Contacts.lookup(this@AlertListener, person) }
+            val isFavourite = { _: String -> contact.value.favourite }
             val match = when (kind) {
                 AlertKind.CALL -> if (settings.calls) {
-                    RuleMatch.callMatch(settings, person, isFavourite) { Contacts.isSaved(this@AlertListener, it) }
+                    RuleMatch.callMatch(settings, person, isFavourite) { contact.value.saved }
                 } else null
                 else -> if (settings.notifications) {
                     RuleMatch.notificationMatch(settings, sbn.packageName, person, isFavourite, title, messages)
                 } else null
             }
+            val now = System.currentTimeMillis()
             // Paused buzzes, like blocked ones, aren't listed under Buzzes.
-            val wanted = !settings.isPaused(System.currentTimeMillis()) && match != null && match.buzz &&
-                !conditionsBlock(match.conditions, settings, dndHidden, dndOn, phoneInUse, currentMinutesOfWeek(), localeWeekendDays())
-            // Only buzzes going out count towards the cooldown, so ones held back above don't extend it.
-            val cooledDown = wanted && chatKey != null &&
-                !cooldowns.tryBuzz(chatKey, match.conditions.cooldown ?: settings.cooldown, System.currentTimeMillis())
-            if (wanted && !cooledDown) app.buzzer.request(AlertBuzzer.Trigger(kind, match.pattern(settings), appName, sbn.postTime, ringing))
+            val wanted = !settings.isPaused(now) && match != null && match.buzz &&
+                !conditionsBlock(match.conditions, settings, dndHidden, dndOn, phoneInUse, currentMinutesOfWeek(now), localeWeekendDays())
+            if (!wanted) return@launch
+            if (kind == AlertKind.CALL && ringing?.value == false) return@launch
+            // Check recent before cooldown so suppressed duplicates don't extend cooldown; record
+            // recent only after cooldown passes so held-back notifications don't block later updates.
+            if (kind == AlertKind.NOTIFICATION && recent.isSuppressed(sbn.key, onlyAlertOnce, now)) return@launch
+            if (chatKey != null && !cooldowns.tryBuzz(chatKey, match.conditions.cooldown ?: settings.cooldown, now)) return@launch
+            if (kind == AlertKind.NOTIFICATION && !recent.tryRecord(sbn.key, onlyAlertOnce, now)) return@launch
+            app.buzzer.request(AlertBuzzer.Trigger(kind, match.pattern(settings), appName, sbn.postTime, ringing))
         }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
-        buzzedCalls.remove(sbn.key)
-        ringingCalls.remove(sbn.key)?.value = false
+        synchronized(callLock) {
+            buzzedCalls.remove(sbn.key)
+            ringingCalls.remove(sbn.key)?.value = false
+        }
+        recent.remove(sbn.key)
     }
 
     override fun onListenerDisconnected() {
-        // We'd no longer hear the call end, so stop any buzzing now.
-        ringingCalls.values.forEach { it.value = false }
-        ringingCalls.clear()
+        // We'd no longer hear the call end, so stop any buzzing now and clear stale keys.
+        synchronized(callLock) {
+            ringingCalls.values.forEach { it.value = false }
+            ringingCalls.clear()
+            buzzedCalls.clear()
+        }
+        recent.clear()
     }
 
     /**
@@ -128,12 +148,13 @@ class AlertListener : NotificationListenerService() {
     private fun callType(n: Notification): Int {
         val extras = n.extras
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            return extras.getInt(Notification.EXTRA_CALL_TYPE, Notification.CallStyle.CALL_TYPE_UNKNOWN)
+            return extras?.getInt(Notification.EXTRA_CALL_TYPE, Notification.CallStyle.CALL_TYPE_UNKNOWN)
+                ?: Notification.CallStyle.CALL_TYPE_UNKNOWN
         }
         return when {
-            n.fullScreenIntent != null || extras.containsKey(Notification.EXTRA_ANSWER_INTENT) ->
+            n.fullScreenIntent != null || extras?.containsKey(Notification.EXTRA_ANSWER_INTENT) == true ->
                 Notification.CallStyle.CALL_TYPE_INCOMING
-            n.flags and Notification.FLAG_ONGOING_EVENT != 0 || extras.containsKey(Notification.EXTRA_HANG_UP_INTENT) ->
+            n.flags and Notification.FLAG_ONGOING_EVENT != 0 || extras?.containsKey(Notification.EXTRA_HANG_UP_INTENT) == true ->
                 Notification.CallStyle.CALL_TYPE_ONGOING
             else -> Notification.CallStyle.CALL_TYPE_UNKNOWN
         }
@@ -195,4 +216,40 @@ class AlertListener : NotificationListenerService() {
             context.getSystemService(NotificationManager::class.java)
                 .isNotificationListenerAccessGranted(ComponentName(context, AlertListener::class.java))
     }
+}
+
+/**
+ * Tracks when each notification key last actually buzzed, so rapid updates or
+ * [Notification.FLAG_ONLY_ALERT_ONCE] re-posts don't buzz again. Held-back notifications aren't
+ * recorded, so a later update that matches still buzzes. Safe to call from any thread.
+ */
+internal class RecentNotificationTracker(
+    private val repeatGapMs: Long = 5_000L,
+    private val maxKeys: Int = 200
+) {
+    private val lastBuzz = LinkedHashMap<String, Long>()
+
+    @Synchronized
+    fun isSuppressed(key: String, onlyAlertOnce: Boolean, nowMillis: Long): Boolean {
+        val last = lastBuzz[key] ?: return false
+        return onlyAlertOnce || nowMillis - last < repeatGapMs
+    }
+
+    /** Records [key] as buzzed if not already suppressed; returns false if suppressed. */
+    @Synchronized
+    fun tryRecord(key: String, onlyAlertOnce: Boolean, nowMillis: Long): Boolean {
+        if (isSuppressed(key, onlyAlertOnce, nowMillis)) return false
+        lastBuzz.remove(key)
+        lastBuzz[key] = nowMillis
+        if (lastBuzz.size > maxKeys) lastBuzz.keys.take(lastBuzz.size - maxKeys / 2).forEach(lastBuzz::remove)
+        return true
+    }
+
+    @Synchronized
+    fun remove(key: String) {
+        lastBuzz.remove(key)
+    }
+
+    @Synchronized
+    fun clear() = lastBuzz.clear()
 }
