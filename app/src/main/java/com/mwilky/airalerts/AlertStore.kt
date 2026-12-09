@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -15,11 +16,18 @@ import com.mwilky.airalerts.band.BuzzPattern
 import com.mwilky.airalerts.band.BuzzRun
 import com.mwilky.airalerts.band.BuzzStep
 import com.mwilky.airalerts.band.StepState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
+import java.time.DayOfWeek
 
 /** Each page's switch, its default rows, and its custom rules. See [RuleMatch] for the order. */
 data class AlertSettings(
@@ -115,49 +123,60 @@ private val Context.dataStore by preferencesDataStore("alerts")
 
 /** Settings, the recent activity list, the steps of the last buzz and the band's battery, kept across restarts. */
 class AlertStore(private val context: Context) {
-    val settings: Flow<AlertSettings> = context.dataStore.data.map { p ->
-        // Before the Calls and Notifications pages one switch covered both, with a row each.
-        val wasOn = p[ENABLED] ?: false
-        AlertSettings(
-            calls = p[CALLS_ON] ?: (wasOn && (p[CALLS] ?: true)),
-            notifications = p[NOTIFICATIONS_ON] ?: (wasOn && (p[NOTIFICATIONS] ?: true)),
-            callFavourites = p[CALL_FAVOURITES] ?: false,
-            callContacts = p[CALL_CONTACTS] ?: true,
-            callUnknown = p[CALL_UNKNOWN] ?: true,
-            callerRules = RuleJson.decodeContacts(p[CALLER_RULES]),
-            notifFavourites = p[NOTIF_FAVOURITES] ?: false,
-            notifOthers = p[NOTIF_OTHERS] ?: true,
-            senderRules = RuleJson.decodeContacts(p[SENDER_RULES]),
-            appRules = RuleJson.decodeApps(p[APP_RULES]),
-            textRules = RuleJson.decodeTexts(p[TEXT_RULES]),
-            buzzPattern = BuzzPattern.entries.firstOrNull { it.name == p[BUZZ_PATTERN] } ?: BuzzPattern.SINGLE,
-            ringSpeed = RingSpeed.entries.firstOrNull { it.name == p[RING_SPEED] } ?: RingSpeed.FAST,
-            cooldown = Cooldown.entries.firstOrNull { it.name == p[COOLDOWN] } ?: Cooldown.OFF,
-            dndQuiet = p[DND_QUIET] ?: true,
-            inUseQuiet = p[IN_USE_QUIET] ?: false,
-            quietHours = p[QUIET_HOURS] ?: false,
-            quietStart = p[QUIET_START] ?: 22 * 60,
-            quietEnd = p[QUIET_END] ?: 7 * 60,
-            quietSchedule = QuietHoursSchedule.fromJson(p[QUIET_SCHEDULE]),
-            callFavouritesWhen = conditions(p, DefaultRow.CALL_FAVOURITES),
-            callContactsWhen = conditions(p, DefaultRow.CALL_CONTACTS),
-            callUnknownWhen = conditions(p, DefaultRow.CALL_UNKNOWN),
-            notifFavouritesWhen = conditions(p, DefaultRow.NOTIF_FAVOURITES),
-            notifOthersWhen = conditions(p, DefaultRow.NOTIF_OTHERS),
-            pausedUntil = p[PAUSED_UNTIL] ?: 0
-        )
+    private val data: Flow<Preferences> = context.dataStore.data.catch { e ->
+        if (e is IOException) emit(emptyPreferences()) else throw e
     }
+
+    val settings: Flow<AlertSettings> = data
+        .distinctUntilChanged { old, new ->
+            old.asMap().filterKeys { it !in NON_SETTINGS_KEYS } == new.asMap().filterKeys { it !in NON_SETTINGS_KEYS }
+        }
+        .map { p ->
+            // Before the Calls and Notifications pages one switch covered both, with a row each.
+            val wasOn = p[ENABLED] ?: false
+            AlertSettings(
+                calls = p[CALLS_ON] ?: (wasOn && (p[CALLS] ?: true)),
+                notifications = p[NOTIFICATIONS_ON] ?: (wasOn && (p[NOTIFICATIONS] ?: true)),
+                callFavourites = p[CALL_FAVOURITES] ?: false,
+                callContacts = p[CALL_CONTACTS] ?: true,
+                callUnknown = p[CALL_UNKNOWN] ?: true,
+                callerRules = RuleJson.decodeContacts(p[CALLER_RULES]),
+                notifFavourites = p[NOTIF_FAVOURITES] ?: false,
+                notifOthers = p[NOTIF_OTHERS] ?: true,
+                senderRules = RuleJson.decodeContacts(p[SENDER_RULES]),
+                appRules = RuleJson.decodeApps(p[APP_RULES]),
+                textRules = RuleJson.decodeTexts(p[TEXT_RULES]),
+                buzzPattern = BuzzPattern.entries.firstOrNull { it.name == p[BUZZ_PATTERN] } ?: BuzzPattern.SINGLE,
+                ringSpeed = RingSpeed.entries.firstOrNull { it.name == p[RING_SPEED] } ?: RingSpeed.FAST,
+                cooldown = Cooldown.entries.firstOrNull { it.name == p[COOLDOWN] } ?: Cooldown.OFF,
+                dndQuiet = p[DND_QUIET] ?: true,
+                inUseQuiet = p[IN_USE_QUIET] ?: false,
+                quietHours = p[QUIET_HOURS] ?: false,
+                quietStart = p[QUIET_START] ?: 22 * 60,
+                quietEnd = p[QUIET_END] ?: 7 * 60,
+                quietSchedule = QuietHoursSchedule.fromJson(p[QUIET_SCHEDULE]),
+                callFavouritesWhen = conditions(p, DefaultRow.CALL_FAVOURITES),
+                callContactsWhen = conditions(p, DefaultRow.CALL_CONTACTS),
+                callUnknownWhen = conditions(p, DefaultRow.CALL_UNKNOWN),
+                notifFavouritesWhen = conditions(p, DefaultRow.NOTIF_FAVOURITES),
+                notifOthersWhen = conditions(p, DefaultRow.NOTIF_OTHERS),
+                pausedUntil = p[PAUSED_UNTIL] ?: 0
+            )
+        }
+
+    /** Active pause deadline, emitting 0 the moment a timed pause runs out. */
+    val activePauseUntil: Flow<Long> = data.map { it[PAUSED_UNTIL] ?: 0L }.activePauseUntil()
 
     private fun conditions(p: Preferences, row: DefaultRow) = RuleConditions.fromJson(p[stringPreferencesKey(row.key)])
 
-    val activity: Flow<List<ActivityEntry>> = context.dataStore.data.map { p -> decode(p[ACTIVITY]) }
+    val activity: Flow<List<ActivityEntry>> = data.map { it[ACTIVITY] }.distinctUntilChanged().map(::decode)
 
-    val lastRun: Flow<BuzzRun?> = context.dataStore.data.map { p -> decodeRun(p[LAST_RUN]) }
+    val lastRun: Flow<BuzzRun?> = data.map { it[LAST_RUN] }.distinctUntilChanged().map(::decodeRun)
 
-    val battery: Flow<BandBattery?> = context.dataStore.data.map { p ->
-        p[BATTERY]?.let { json ->
+    val battery: Flow<BandBattery?> = data.map { it[BATTERY] }.distinctUntilChanged().map { json ->
+        json?.let {
             runCatching {
-                val o = JSONObject(json)
+                val o = JSONObject(it)
                 BandBattery(percent = o.getInt("percent"), charging = o.getBoolean("charging"), atMillis = o.getLong("at"))
             }.getOrNull()
         }
@@ -167,18 +186,18 @@ class AlertStore(private val context: Context) {
      * Whether first-run setup is done. Anyone who'd already set the app up before onboarding
      * existed counts as done.
      */
-    val onboarded: Flow<Boolean> = context.dataStore.data.map { p ->
+    val onboarded: Flow<Boolean> = data.map { p ->
         p[ONBOARDED] ?: (p[ENABLED] != null || p[CALLS_ON] != null || p[NOTIFICATIONS_ON] != null)
-    }
+    }.distinctUntilChanged()
 
     /** Ends onboarding. Calls and notifications stay off until they're switched on at Home. */
     suspend fun completeOnboarding() = context.dataStore.edit { it[ONBOARDED] = true }
 
     /** When the free trial began: the first time the app was opened. */
-    val trialStartMillis: Flow<Long?> = context.dataStore.data.map { it[TRIAL_START] }
+    val trialStartMillis: Flow<Long?> = data.map { it[TRIAL_START] }.distinctUntilChanged()
 
     /** Whether Google Play last said the unlock was bought. */
-    val purchased: Flow<Boolean> = context.dataStore.data.map { it[PURCHASED] ?: false }
+    val purchased: Flow<Boolean> = data.map { it[PURCHASED] ?: false }.distinctUntilChanged()
 
     suspend fun startTrialIfNeeded() = context.dataStore.edit {
         if (it[TRIAL_START] == null) it[TRIAL_START] = System.currentTimeMillis()
@@ -211,7 +230,7 @@ class AlertStore(private val context: Context) {
 
     suspend fun setQuietRepeat(repeat: QuietHoursRepeat) = editSchedule { it.copy(repeat = repeat) }
     suspend fun setQuietWeekend(start: Int, end: Int) = editSchedule { it.copy(weekend = QuietWindow(start, end)) }
-    suspend fun setQuietDay(day: java.time.DayOfWeek, window: QuietWindow) = editSchedule { it.copy(days = it.days + (day to window)) }
+    suspend fun setQuietDay(day: DayOfWeek, window: QuietWindow) = editSchedule { it.copy(days = it.days + (day to window)) }
 
     /** 0 resumes. */
     suspend fun setPausedUntil(millis: Long) = context.dataStore.edit {
@@ -260,19 +279,24 @@ class AlertStore(private val context: Context) {
         return if (i >= 0) rules.toMutableList().also { it[i] = rule.copy(id = rules[i].id) } else rules + rule
     }
 
-    suspend fun addActivity(entry: ActivityEntry) = context.dataStore.edit { p ->
-        p[ACTIVITY] = encode((listOf(entry) + decode(p[ACTIVITY])).take(MAX_ACTIVITY))
+    /** Persists a buzz attempt's steps, battery reading and activity entries in one atomic commit. */
+    suspend fun recordBuzz(run: BuzzRun?, battery: BandBattery?, entries: List<ActivityEntry>) = context.dataStore.edit { p ->
+        run?.let { p[LAST_RUN] = encodeRun(it) }
+        battery?.let { p[BATTERY] = encodeBattery(it) }
+        if (entries.isNotEmpty()) {
+            p[ACTIVITY] = encode(prependActivity(decode(p[ACTIVITY]), entries))
+        }
     }
-
-    suspend fun setLastRun(run: BuzzRun) = context.dataStore.edit { it[LAST_RUN] = encodeRun(run) }
 
     suspend fun setBattery(battery: BandBattery) = context.dataStore.edit {
-        it[BATTERY] = JSONObject()
-            .put("percent", battery.percent)
-            .put("charging", battery.charging)
-            .put("at", battery.atMillis)
-            .toString()
+        it[BATTERY] = encodeBattery(battery)
     }
+
+    private fun encodeBattery(battery: BandBattery): String = JSONObject()
+        .put("percent", battery.percent)
+        .put("charging", battery.charging)
+        .put("at", battery.atMillis)
+        .toString()
 
     private fun encodeRun(run: BuzzRun): String = JSONObject().apply {
         put("at", run.startedAtMillis)
@@ -353,37 +377,64 @@ class AlertStore(private val context: Context) {
         }.getOrDefault(emptyList())
     }
 
-    private companion object {
-        val ENABLED = booleanPreferencesKey("enabled")
-        val CALLS = booleanPreferencesKey("calls")
-        val NOTIFICATIONS = booleanPreferencesKey("notifications")
-        val ONBOARDED = booleanPreferencesKey("onboarded")
-        val CALLS_ON = booleanPreferencesKey("calls_on")
-        val NOTIFICATIONS_ON = booleanPreferencesKey("notifications_on")
-        val CALL_FAVOURITES = booleanPreferencesKey("call_favourites")
-        val CALL_CONTACTS = booleanPreferencesKey("call_contacts")
-        val CALL_UNKNOWN = booleanPreferencesKey("call_unknown")
-        val CALLER_RULES = stringPreferencesKey("caller_rules")
-        val NOTIF_FAVOURITES = booleanPreferencesKey("notif_favourites")
-        val NOTIF_OTHERS = booleanPreferencesKey("notif_others")
-        val SENDER_RULES = stringPreferencesKey("sender_rules")
-        val APP_RULES = stringPreferencesKey("app_rules")
-        val TEXT_RULES = stringPreferencesKey("text_rules")
-        val BUZZ_PATTERN = stringPreferencesKey("buzz_pattern")
-        val RING_SPEED = stringPreferencesKey("ring_speed")
-        val COOLDOWN = stringPreferencesKey("cooldown")
-        val DND_QUIET = booleanPreferencesKey("dnd_quiet")
-        val IN_USE_QUIET = booleanPreferencesKey("in_use_quiet")
-        val QUIET_HOURS = booleanPreferencesKey("quiet_hours")
-        val QUIET_START = intPreferencesKey("quiet_start")
-        val QUIET_END = intPreferencesKey("quiet_end")
-        val QUIET_SCHEDULE = stringPreferencesKey("quiet_schedule")
-        val ACTIVITY = stringPreferencesKey("activity")
-        val LAST_RUN = stringPreferencesKey("last_run")
-        val BATTERY = stringPreferencesKey("battery")
-        val TRIAL_START = longPreferencesKey("trial_start")
-        val PURCHASED = booleanPreferencesKey("purchased")
-        val PAUSED_UNTIL = longPreferencesKey("paused_until")
-        const val MAX_ACTIVITY = 30
+    internal companion object {
+        private val ENABLED = booleanPreferencesKey("enabled")
+        private val CALLS = booleanPreferencesKey("calls")
+        private val NOTIFICATIONS = booleanPreferencesKey("notifications")
+        private val ONBOARDED = booleanPreferencesKey("onboarded")
+        private val CALLS_ON = booleanPreferencesKey("calls_on")
+        private val NOTIFICATIONS_ON = booleanPreferencesKey("notifications_on")
+        private val CALL_FAVOURITES = booleanPreferencesKey("call_favourites")
+        private val CALL_CONTACTS = booleanPreferencesKey("call_contacts")
+        private val CALL_UNKNOWN = booleanPreferencesKey("call_unknown")
+        private val CALLER_RULES = stringPreferencesKey("caller_rules")
+        private val NOTIF_FAVOURITES = booleanPreferencesKey("notif_favourites")
+        private val NOTIF_OTHERS = booleanPreferencesKey("notif_others")
+        private val SENDER_RULES = stringPreferencesKey("sender_rules")
+        private val APP_RULES = stringPreferencesKey("app_rules")
+        private val TEXT_RULES = stringPreferencesKey("text_rules")
+        private val BUZZ_PATTERN = stringPreferencesKey("buzz_pattern")
+        private val RING_SPEED = stringPreferencesKey("ring_speed")
+        private val COOLDOWN = stringPreferencesKey("cooldown")
+        private val DND_QUIET = booleanPreferencesKey("dnd_quiet")
+        private val IN_USE_QUIET = booleanPreferencesKey("in_use_quiet")
+        private val QUIET_HOURS = booleanPreferencesKey("quiet_hours")
+        private val QUIET_START = intPreferencesKey("quiet_start")
+        private val QUIET_END = intPreferencesKey("quiet_end")
+        private val QUIET_SCHEDULE = stringPreferencesKey("quiet_schedule")
+        private val ACTIVITY = stringPreferencesKey("activity")
+        private val LAST_RUN = stringPreferencesKey("last_run")
+        private val BATTERY = stringPreferencesKey("battery")
+        private val TRIAL_START = longPreferencesKey("trial_start")
+        private val PURCHASED = booleanPreferencesKey("purchased")
+        private val PAUSED_UNTIL = longPreferencesKey("paused_until")
+        private val NON_SETTINGS_KEYS: Set<Preferences.Key<*>> = setOf(ACTIVITY, LAST_RUN, BATTERY, ONBOARDED, TRIAL_START, PURCHASED)
+        private const val MAX_ACTIVITY = 30
+
+        /** Prepends [added] (in arrival order) onto newest-first [existing], capped at [max]. */
+        internal fun prependActivity(
+            existing: List<ActivityEntry>,
+            added: List<ActivityEntry>,
+            max: Int = MAX_ACTIVITY
+        ): List<ActivityEntry> = (added.asReversed() + existing).take(max)
     }
 }
+
+/**
+ * Emits the active pause deadline (or 0 when not paused) and emits 0 the moment a timed pause runs
+ * out. Shared by the UI and the Quick Settings tile.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun Flow<Long>.activePauseUntil(now: () -> Long = System::currentTimeMillis): Flow<Long> =
+    distinctUntilChanged().transformLatest { until ->
+        val left = until - now()
+        if (left <= 0) {
+            emit(0L)
+        } else {
+            emit(until)
+            if (until != PauseLength.UNTIL_RESUMED_MILLIS) {
+                delay(left)
+                emit(0L)
+            }
+        }
+    }

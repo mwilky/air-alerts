@@ -1,5 +1,8 @@
 package com.mwilky.airalerts
 
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -45,5 +48,17 @@ class PauseTest {
         val settings = AlertSettings(pausedUntil = PauseLength.ONE_HOUR.untilFrom(now))
         assertTrue(settings.isPaused(now + 60 * 60_000L - 1))
         assertFalse(settings.isPaused(now + 60 * 60_000L))
+    }
+
+    @Test
+    fun activePauseUntilEmitsZeroOnceExpiredOrWhenUnset() = runBlocking {
+        assertEquals(listOf(0L), flowOf(0L).activePauseUntil { now }.toList())
+        assertEquals(listOf(0L), flowOf(now - 1L).activePauseUntil { now }.toList())
+        assertEquals(
+            listOf(PauseLength.UNTIL_RESUMED_MILLIS),
+            flowOf(PauseLength.UNTIL_RESUMED_MILLIS).activePauseUntil { now }.toList()
+        )
+        val deadline = now + 20L
+        assertEquals(listOf(deadline, 0L), flowOf(deadline).activePauseUntil { now }.toList())
     }
 }

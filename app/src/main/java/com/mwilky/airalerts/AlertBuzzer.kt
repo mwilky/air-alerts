@@ -38,27 +38,24 @@ class AlertBuzzer(scope: CoroutineScope, private val band: AirBand, private val 
                 val ringing = batch.firstNotNullOfOrNull { it.ringing }
                 val ringGap = if (ringing != null) store.currentSettings().ringSpeed.gapMillis else AirBand.RING_GAP_MS
                 val result = band.buzz(patternFor(batch), ringing, ringGap)
-                band.lastRun.value?.let { store.setLastRun(it) }
-                band.battery.value?.let { store.setBattery(it) }
-                batch.forEach { trigger ->
-                    store.addActivity(
-                        when (result) {
-                            is BuzzResult.Buzzed -> ActivityEntry(
-                                atMillis = trigger.atMillis,
-                                kind = trigger.kind,
-                                appName = trigger.appName,
-                                tookMillis = startedAt - trigger.atMillis + result.millis
-                            )
-                            is BuzzResult.Missed -> ActivityEntry(
-                                atMillis = trigger.atMillis,
-                                kind = trigger.kind,
-                                appName = trigger.appName,
-                                error = result.failure.error,
-                                detail = result.failure.detail
-                            )
-                        }
-                    )
+                val entries = batch.map { trigger ->
+                    when (result) {
+                        is BuzzResult.Buzzed -> ActivityEntry(
+                            atMillis = trigger.atMillis,
+                            kind = trigger.kind,
+                            appName = trigger.appName,
+                            tookMillis = startedAt - trigger.atMillis + result.millis
+                        )
+                        is BuzzResult.Missed -> ActivityEntry(
+                            atMillis = trigger.atMillis,
+                            kind = trigger.kind,
+                            appName = trigger.appName,
+                            error = result.failure.error,
+                            detail = result.failure.detail
+                        )
+                    }
                 }
+                store.recordBuzz(band.lastRun.value, band.battery.value, entries)
             }
         }
     }

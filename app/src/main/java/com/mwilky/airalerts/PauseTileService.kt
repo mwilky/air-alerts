@@ -7,10 +7,6 @@ import android.service.quicksettings.TileService
 import com.mwilky.airalerts.ui.clockTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -27,13 +23,8 @@ class PauseTileService : TileService() {
     override fun onStartListening() {
         watching?.cancel()
         watching = app.scope.launch {
-            app.store.settings.map { it.pausedUntil }.distinctUntilChanged().collectLatest { until ->
+            app.store.activePauseUntil.collect { until ->
                 withContext(Dispatchers.Main) { show(until) }
-                val left = until - System.currentTimeMillis()
-                if (left > 0 && until != PauseLength.UNTIL_RESUMED_MILLIS) {
-                    delay(left)
-                    withContext(Dispatchers.Main) { show(until) }
-                }
             }
         }
     }
