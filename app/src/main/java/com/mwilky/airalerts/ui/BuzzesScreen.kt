@@ -58,7 +58,12 @@ fun BuzzesScreen(viewModel: HomeViewModel = viewModel()) {
 @Composable
 fun BuzzesContent(state: HomeUiState, environment: Environment, onTestBuzz: () -> Unit) {
     PageScaffold(title = stringResource(R.string.nav_activity)) {
-        TestBuzzCard(busy = state.busy, ready = environment.canBuzz, lastRun = state.lastRun, onTestBuzz = onTestBuzz)
+        TestBuzzCard(
+            busy = state.busy,
+            ready = environment.canBuzz && state.licence?.entitled != false,
+            lastRun = state.lastRun,
+            onTestBuzz = onTestBuzz
+        )
 
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             RuleGroupHeader(stringResource(R.string.steps_header))

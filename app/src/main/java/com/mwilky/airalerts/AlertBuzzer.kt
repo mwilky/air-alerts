@@ -30,9 +30,10 @@ class AlertBuzzer(scope: CoroutineScope, private val band: AirBand, private val 
     init {
         scope.launch {
             while (true) {
-                val batch = mutableListOf(requests.receive())
-                while (true) batch += requests.tryReceive().getOrNull() ?: break
-                if (!Licensing.entitled(store)) continue
+                val raw = mutableListOf(requests.receive())
+                while (true) raw += requests.tryReceive().getOrNull() ?: break
+                val batch = activeTriggers(raw)
+                if (batch.isEmpty() || !Licensing.entitled(store)) continue
                 val startedAt = System.currentTimeMillis()
                 val ringing = batch.firstNotNullOfOrNull { it.ringing }
                 val ringGap = if (ringing != null) store.currentSettings().ringSpeed.gapMillis else AirBand.RING_GAP_MS
@@ -67,6 +68,10 @@ class AlertBuzzer(scope: CoroutineScope, private val band: AirBand, private val 
     }
 
     companion object {
+        /** Drops calls that stopped ringing while waiting in the queue; other triggers stay. */
+        internal fun activeTriggers(batch: List<Trigger>): List<Trigger> =
+            batch.filterNot { it.ringing?.value == false }
+
         /** Single, then double, then long: [BuzzPattern]'s order. */
         internal fun patternFor(batch: List<Trigger>): BuzzPattern =
             batch.firstOrNull { it.ringing != null }?.pattern ?: batch.maxOf { it.pattern }

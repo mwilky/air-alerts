@@ -69,7 +69,7 @@ fun ConditionsScreen(viewModel: HomeViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ConditionsContent(
         settings = state.settings,
-        canTry = rememberEnvironment().canBuzz && !state.busy,
+        canTry = rememberEnvironment().canBuzz && state.licence?.entitled != false && !state.busy,
         actions = ConditionsActions(
             onChangePattern = viewModel::setBuzzPattern,
             onTryPattern = viewModel::tryPattern,

@@ -58,4 +58,15 @@ class BuzzPatternTest {
         assertEquals(BuzzPattern.LONG, AlertBuzzer.patternFor(listOf(single, long, double)))
         assertEquals(BuzzPattern.SINGLE, AlertBuzzer.patternFor(listOf(long, call)))
     }
+
+    @Test
+    fun activeTriggersDropsCallsThatAlreadyStoppedRinging() {
+        val endedCall = AlertBuzzer.Trigger(AlertKind.CALL, BuzzPattern.SINGLE, ringing = MutableStateFlow(false))
+        val ringingCall = AlertBuzzer.Trigger(AlertKind.CALL, BuzzPattern.DOUBLE, ringing = MutableStateFlow(true))
+        val notif = AlertBuzzer.Trigger(AlertKind.NOTIFICATION, BuzzPattern.LONG)
+
+        assertEquals(emptyList<AlertBuzzer.Trigger>(), AlertBuzzer.activeTriggers(listOf(endedCall)))
+        assertEquals(listOf(notif), AlertBuzzer.activeTriggers(listOf(endedCall, notif)))
+        assertEquals(listOf(ringingCall, notif), AlertBuzzer.activeTriggers(listOf(endedCall, ringingCall, notif)))
+    }
 }

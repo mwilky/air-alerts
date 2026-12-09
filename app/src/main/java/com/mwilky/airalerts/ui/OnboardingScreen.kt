@@ -213,7 +213,7 @@ fun OnboardingScreen(onComplete: () -> Unit, viewModel: HomeViewModel = viewMode
             }
             OnboardingStep.TEST -> TestStepContent(
                 busy = state.busy,
-                ready = environment.canBuzz,
+                ready = environment.canBuzz && state.licence?.entitled != false,
                 lastRun = state.lastRun,
                 succeeded = testSucceeded,
                 onTestBuzz = viewModel::testBuzz

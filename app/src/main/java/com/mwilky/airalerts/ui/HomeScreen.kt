@@ -419,7 +419,7 @@ fun HomeContent(
                 onSelect = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
                 // A Bluetooth, Nearby devices or pairing problem below takes the chip's place.
                 trailing = if (environment.canBuzz) {
-                    { BandChip(state.activity.firstOrNull(), state.battery, state.checkingBattery, state.busy, state.paused, onTestBuzz, onPause, onResume) }
+                    { BandChip(state.activity.firstOrNull(), state.battery, state.checkingBattery, state.busy, state.paused, state.licence?.entitled != false, onTestBuzz, onPause, onResume) }
                 } else null
             )
             // The cards and pages sit on a sheet below the header with the tabs strip.
@@ -561,6 +561,7 @@ private fun BandChip(
     checkingBattery: Boolean,
     busy: Boolean,
     paused: Boolean,
+    entitled: Boolean,
     onTestBuzz: () -> Unit,
     onPause: (PauseLength) -> Unit,
     onResume: () -> Unit
@@ -597,7 +598,7 @@ private fun BandChip(
             ) {
                 // Closes once paused or resumed, so the card below the tabs shows the change.
                 BandStatusCard(
-                    latest, battery, checkingBattery, busy, paused, onTestBuzz,
+                    latest, battery, checkingBattery, busy, paused, entitled, onTestBuzz,
                     onPause = {
                         open = false
                         onPause(it)
@@ -620,6 +621,7 @@ private fun BandStatusCard(
     checkingBattery: Boolean,
     busy: Boolean,
     paused: Boolean,
+    entitled: Boolean,
     onTestBuzz: () -> Unit,
     onPause: (PauseLength) -> Unit,
     onResume: () -> Unit
@@ -632,7 +634,7 @@ private fun BandStatusCard(
     val testButton: @Composable () -> Unit = {
         FilledTonalButton(
             onClick = onTestBuzz,
-            enabled = !busy,
+            enabled = entitled && !busy,
             modifier = Modifier.fillMaxWidth(),
             shapes = ButtonDefaults.shapes()
         ) {
