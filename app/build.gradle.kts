@@ -43,10 +43,11 @@ android {
                 "proguard-rules.pro"
             )
         }
-        // Debug build with R8 on, for checking the shrunk app on device without a release signing
-        // step. Pick it from Build Variants in Android Studio; plain "debug" stays unminified.
+        // Non-debuggable R8 build signed with the debug key, for checking the shrunk app on device
+        // without a release signing step. Pick it from Build Variants in Android Studio; plain "debug" stays unminified.
         create("debugMinified") {
             initWith(getByName("debug"))
+            isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
