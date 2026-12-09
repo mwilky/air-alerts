@@ -16,16 +16,19 @@ import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
+import java.lang.ref.WeakReference
 
 /**
  * A free trial, then a one-off purchase. The trial clock starts the first time the app opens and
@@ -58,21 +61,12 @@ class Licensing(private val app: Application, private val store: AlertStore) {
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val priceText = MutableStateFlow<String?>(null)
+    @Volatile
     private var productDetails: ProductDetails? = null
 
-    // Ticks once a minute so a trial ending while the app is open shows straight away.
-    private val clock = flow {
-        while (true) {
-            emit(System.currentTimeMillis())
-            delay(CLOCK_TICK_MS)
-        }
-    }
-
-    val status: StateFlow<Status> = combine(store.purchased, store.trialStartMillis, clock, priceText) { purchased, start, now, price ->
-        Status(purchased, start, now, price)
-    }.stateIn(
+    val status: StateFlow<Status> = statusFlow(store.purchased, store.trialStartMillis, priceText).stateIn(
         scope,
-        SharingStarted.Eagerly,
+        SharingStarted.WhileSubscribed(5_000),
         Status(purchased = false, trialStartMillis = null, now = System.currentTimeMillis(), priceText = null)
     )
 
@@ -120,10 +114,12 @@ class Licensing(private val app: Application, private val store: AlertStore) {
      * Play can't be reached or hasn't sent the product, rather than doing nothing.
      */
     fun purchase(activity: Activity) {
+        if (activity.isFinishing || activity.isDestroyed) return
         val details = productDetails
         if (details != null) {
             launchBillingFlow(activity, details)
         } else {
+            val activityRef = WeakReference(activity)
             // Play doesn't always answer when it can't reconnect, so give up after a few seconds.
             var answered = false
             val timeout = scope.launch {
@@ -134,7 +130,14 @@ class Licensing(private val app: Application, private val store: AlertStore) {
                 }
             }
             queryProductDetails(
-                onReady = { if (!answered) { answered = true; timeout.cancel(); launchBillingFlow(activity, it) } },
+                onReady = {
+                    if (!answered) {
+                        answered = true
+                        timeout.cancel()
+                        activityRef.get()?.takeIf { a -> !a.isFinishing && !a.isDestroyed }
+                            ?.let { a -> launchBillingFlow(a, it) }
+                    }
+                },
                 onUnavailable = { scope.launch { if (!answered) { answered = true; timeout.cancel(); showUnavailable() } } }
             )
         }
@@ -145,6 +148,7 @@ class Licensing(private val app: Application, private val store: AlertStore) {
     }
 
     private fun launchBillingFlow(activity: Activity, details: ProductDetails) {
+        if (activity.isFinishing || activity.isDestroyed) return
         val params = BillingFlowParams.newBuilder()
             .setProductDetailsParamsList(
                 listOf(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details).build())
@@ -239,5 +243,28 @@ class Licensing(private val app: Application, private val store: AlertStore) {
         /** Whether buzzes are allowed now, read from the store without touching Play Billing. */
         suspend fun entitled(store: AlertStore, now: Long = System.currentTimeMillis()): Boolean =
             Status(store.purchased.first(), store.trialStartMillis.first(), now, priceText = null).entitled
+
+        /**
+         * Emits [Status] as inputs change and ticks at most once a minute while a trial is active.
+         * Stops ticking once unlocked, expired, or before the trial starts.
+         */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        internal fun statusFlow(
+            purchased: Flow<Boolean>,
+            trialStartMillis: Flow<Long?>,
+            priceText: Flow<String?>,
+            now: () -> Long = System::currentTimeMillis,
+            tickMillis: Long = CLOCK_TICK_MS
+        ): Flow<Status> = combine(purchased, trialStartMillis, priceText) { isPurchased, start, price ->
+            Triple(isPurchased, start, price)
+        }.transformLatest { (isPurchased, start, price) ->
+            while (true) {
+                val current = Status(isPurchased, start, now(), price)
+                emit(current)
+                val end = current.trialEndMillis
+                if (isPurchased || current.trialExpired || end == null) break
+                delay(minOf(tickMillis, (end - current.now).coerceAtLeast(1L)))
+            }
+        }
     }
 }
