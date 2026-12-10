@@ -49,7 +49,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -488,10 +487,31 @@ internal fun <T> AnimatedRuleList(
     emptyHint: @Composable () -> Unit,
     item: @Composable (index: Int, count: Int, rule: T) -> Unit
 ) {
-    val memory = remember { RuleListMemory<T>() }
-    var exitsFinished by remember { mutableIntStateOf(0) }
-    exitsFinished // Read, so a finished exit recomposes the list without it.
-    val shown = memory.merge(rules, keyOf)
+    var initialized by remember { mutableStateOf(false) }
+    var arrivingKey by remember { mutableStateOf<Any?>(null) }
+    var entries by remember { mutableStateOf(rules.map { ShownRule(keyOf(it), it, leaving = false) }) }
+
+    LaunchedEffect(rules) {
+        val currentKeys = rules.mapTo(HashSet(), keyOf)
+        val previous = entries
+        val previousActiveKeys = previous.filterNot { it.leaving }.mapTo(HashSet()) { it.key }
+        arrivingKey = if (initialized) {
+            rules.filter { keyOf(it) !in previousActiveKeys }.singleOrNull()?.let(keyOf)
+        } else null
+        initialized = true
+
+        val stillLeaving = previous.mapIndexedNotNull { index, entry ->
+            if (entry.key !in currentKeys) index to entry.copy(leaving = true) else null
+        }
+        val merged = rules.mapTo(ArrayList(rules.size + stillLeaving.size)) {
+            ShownRule(keyOf(it), it, leaving = false)
+        }
+        stillLeaving.forEach { (index, entry) ->
+            merged.add(index.coerceAtMost(merged.size), entry)
+        }
+        entries = merged
+    }
+
     val enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
         fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec())
     val exit = shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
@@ -500,18 +520,18 @@ internal fun <T> AnimatedRuleList(
     Column {
         AnimatedVisibility(visible = rules.isEmpty(), enter = enter, exit = exit) { emptyHint() }
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-            shown.forEachIndexed { index, (isLeaving, rule) ->
-                val ruleKey = keyOf(rule)
-                key(ruleKey) {
-                    val visibility = remember { MutableTransitionState(ruleKey != memory.arriving) }
-                    visibility.targetState = !isLeaving
-                    AnimatedVisibility(visibleState = visibility, enter = enter, exit = exit) {
-                        item(index, shown.size, rule)
+            entries.forEachIndexed { index, entry ->
+                key(entry.key) {
+                    val visibility = remember { MutableTransitionState(entry.key != arrivingKey) }
+                    LaunchedEffect(entry.leaving) {
+                        visibility.targetState = !entry.leaving
                     }
-                    if (isLeaving && visibility.isIdle && !visibility.currentState) {
-                        LaunchedEffect(Unit) {
-                            memory.leaving.removeAll { keyOf(it.second) == ruleKey }
-                            exitsFinished++
+                    AnimatedVisibility(visibleState = visibility, enter = enter, exit = exit) {
+                        item(index, entries.size, entry.rule)
+                    }
+                    LaunchedEffect(entry.leaving, visibility.isIdle, visibility.currentState) {
+                        if (entry.leaving && visibility.isIdle && !visibility.currentState) {
+                            entries = entries.filterNot { it.key == entry.key && it.leaving }
                         }
                     }
                 }
@@ -520,33 +540,7 @@ internal fun <T> AnimatedRuleList(
     }
 }
 
-/** What [AnimatedRuleList] needs from the last list it was given. */
-private class RuleListMemory<T> {
-    private var previous: List<T>? = null
-    /** Deleted rules still shrinking away, with the position each had. */
-    val leaving = mutableListOf<Pair<Int, T>>()
-    /** The key of a rule that was added on its own, so it grows in. */
-    var arriving: Any? = null
-        private set
-
-    /** The rules to lay out, each paired with whether it's leaving. */
-    fun merge(rules: List<T>, keyOf: (T) -> Any): List<Pair<Boolean, T>> {
-        val old = previous
-        if (old != null && rules !== old) {
-            val now = rules.mapTo(HashSet(), keyOf)
-            val before = old.mapTo(HashSet(), keyOf)
-            leaving.removeAll { keyOf(it.second) in now }
-            old.forEachIndexed { index, rule -> if (keyOf(rule) !in now) leaving += index to rule }
-            arriving = rules.filter { keyOf(it) !in before }.singleOrNull()?.let(keyOf)
-        }
-        previous = rules
-        val merged = rules.mapTo(ArrayList()) { false to it }
-        leaving.sortedBy { it.first }.forEach { (index, rule) ->
-            merged.add(index.coerceAtMost(merged.size), true to rule)
-        }
-        return merged
-    }
-}
+private data class ShownRule<T>(val key: Any, val rule: T, val leaving: Boolean)
 
 @Composable
 fun ButtonLabel(icon: ImageVector?, text: String) {
