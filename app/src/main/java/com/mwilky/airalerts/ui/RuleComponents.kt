@@ -71,9 +71,11 @@ import androidx.compose.material.icons.rounded.HourglassEmpty
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -239,8 +241,10 @@ fun SwitchRow(
     conditions: RuleConditions? = null,
     onClick: (() -> Unit)? = null
 ) {
+    val toggleOnly = onClick == null
     SegmentedListItem(
         onClick = onClick ?: { onCheckedChange(!checked) },
+        modifier = if (toggleOnly) Modifier.semantics { role = Role.Switch } else Modifier,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     ) {
@@ -261,7 +265,11 @@ fun SwitchRow(
                 )
                 conditions?.let { ConditionChips(it, Modifier.padding(top = 6.dp)) }
             }
-            Switch(checked = checked, onCheckedChange = onCheckedChange)
+            Switch(
+                checked = checked,
+                onCheckedChange = if (toggleOnly) null else onCheckedChange,
+                modifier = if (toggleOnly) Modifier else Modifier.semantics { contentDescription = title }
+            )
         }
     }
 }
@@ -302,7 +310,11 @@ fun RuleListItem(
                 }
             },
             trailingContent = {
-                Switch(checked = buzz, onCheckedChange = onBuzzChange)
+                Switch(
+                    checked = buzz,
+                    onCheckedChange = if (onEdit == null) null else onBuzzChange,
+                    modifier = if (onEdit == null) Modifier else Modifier.semantics { contentDescription = title }
+                )
             }
         ) {
             Text(title)
@@ -469,9 +481,7 @@ fun AddRuleButton(text: String, icon: ImageVector, onClick: () -> Unit) {
         shapes = ButtonDefaults.shapes(),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-        Text(text)
+        ButtonLabel(icon, text)
     }
 }
 
@@ -549,4 +559,16 @@ fun ButtonLabel(icon: ImageVector?, text: String) {
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
     }
     Text(text)
+}
+
+/** Shared button body for Test buzz on Home and Buzzes. */
+@Composable
+internal fun TestBuzzButtonContent(busy: Boolean) {
+    if (busy) {
+        LoadingIndicator(modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(stringResource(R.string.band_test_running))
+    } else {
+        ButtonLabel(Icons.Rounded.Vibration, stringResource(R.string.band_test_btn))
+    }
 }

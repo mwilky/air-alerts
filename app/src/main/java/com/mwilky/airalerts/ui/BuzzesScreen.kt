@@ -177,13 +177,7 @@ internal fun TestBuzzCard(busy: Boolean, ready: Boolean, lastRun: BuzzRun?, onTe
             modifier = Modifier.fillMaxWidth(),
             shapes = ButtonDefaults.shapes()
         ) {
-            if (busy) {
-                LoadingIndicator(modifier = Modifier.size(ButtonDefaults.IconSize))
-                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                Text(stringResource(R.string.band_test_running))
-            } else {
-                ButtonLabel(Icons.Rounded.Vibration, stringResource(R.string.band_test_btn))
-            }
+            TestBuzzButtonContent(busy)
         }
     }
 }

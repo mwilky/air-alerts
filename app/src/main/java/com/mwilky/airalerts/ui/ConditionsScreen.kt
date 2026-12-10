@@ -21,6 +21,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -44,6 +45,7 @@ import com.mwilky.airalerts.localeWeekendDays
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
+import java.util.Locale
 
 /** What the Settings tab can change. */
 sealed interface ConditionsAction {
@@ -90,7 +92,8 @@ private data class QuietTimeEdit(val target: QuietTarget, val end: Boolean, val 
 
 @Composable
 fun ConditionsContent(settings: AlertSettings, onAction: (ConditionsAction) -> Unit = {}, canTry: Boolean = true) {
-    val locale = LocalConfiguration.current.locales[0]
+    val locales = LocalConfiguration.current.locales
+    val locale = if (locales.isEmpty) Locale.getDefault() else locales[0]
     val weekendDays = remember(locale) { localeWeekendDays(locale) }
     val firstDay = remember(locale) { WeekFields.of(locale).firstDayOfWeek }
     val schedule = settings.quietSchedule
@@ -375,14 +378,24 @@ internal fun QuietWindowButtons(window: QuietWindow, onEditStart: () -> Unit, on
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         OutlinedButton(onClick = onEditStart, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f)) {
-            Icon(Icons.Rounded.Schedule, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text("${stringResource(R.string.conditions_quiet_hours_start)} ${formatClockMinutes(context, window.startMinutes)}")
+            ButtonLabel(
+                Icons.Rounded.Schedule,
+                stringResource(
+                    R.string.conditions_quiet_hours_button,
+                    stringResource(R.string.conditions_quiet_hours_start),
+                    formatClockMinutes(context, window.startMinutes)
+                )
+            )
         }
         OutlinedButton(onClick = onEditEnd, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f)) {
-            Icon(Icons.Rounded.Schedule, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text("${stringResource(R.string.conditions_quiet_hours_end)} ${formatClockMinutes(context, window.endMinutes)}")
+            ButtonLabel(
+                Icons.Rounded.Schedule,
+                stringResource(
+                    R.string.conditions_quiet_hours_button,
+                    stringResource(R.string.conditions_quiet_hours_end),
+                    formatClockMinutes(context, window.endMinutes)
+                )
+            )
         }
     }
 }
@@ -402,7 +415,7 @@ private fun QuietDayRow(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically,
         supportingContent = {
             Text(
                 if (window.enabled) {

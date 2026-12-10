@@ -9,11 +9,15 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 
 /** Dynamic colour and the expressive motion scheme. */
 object AirAlertsShapes {
     val CardShape @Composable get() = MaterialTheme.shapes.extraLarge
 }
+
+/** Maximum content width for phone-proportioned columns on the Fold's inner screen. */
+internal val MaxPageWidth = 640.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

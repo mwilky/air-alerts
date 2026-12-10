@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -40,8 +41,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -158,25 +161,41 @@ fun AppPickerDialog(
     )
 }
 
-/** An app rule's leading badge: the app's own icon, at the size of a contact badge. */
+/** An app rule's leading badge: the app's own icon, loaded off the main thread at screen density. */
 @Composable
 fun AppBadge(packageName: String) {
     val pm = LocalContext.current.packageManager
-    val icon = remember(packageName) { runCatching { pm.getApplicationIcon(packageName) }.getOrNull() }
-    AppIconImage(icon)
+    val sizePx = with(LocalDensity.current) { AppIconSize.roundToPx() }
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, packageName, sizePx) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { pm.getApplicationIcon(packageName).toBitmap(width = sizePx, height = sizePx).asImageBitmap() }
+                .getOrNull()
+        }
+    }
+    AppBitmapIcon(bitmap)
 }
 
 @Composable
 private fun AppIconImage(icon: Drawable?) {
-    if (icon != null) {
-        val bitmap = remember(icon) { icon.toBitmap(width = 96, height = 96).asImageBitmap() }
-        Image(bitmap = bitmap, contentDescription = null, modifier = Modifier.size(36.dp))
+    val sizePx = with(LocalDensity.current) { AppIconSize.roundToPx() }
+    val bitmap = remember(icon, sizePx) {
+        icon?.toBitmap(width = sizePx, height = sizePx)?.asImageBitmap()
+    }
+    AppBitmapIcon(bitmap)
+}
+
+@Composable
+private fun AppBitmapIcon(bitmap: ImageBitmap?) {
+    if (bitmap != null) {
+        Image(bitmap = bitmap, contentDescription = null, modifier = Modifier.size(AppIconSize))
     } else {
         Icon(
             Icons.Rounded.Android,
             contentDescription = null,
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(AppIconSize),
             tint = MaterialTheme.colorScheme.primary
         )
     }
 }
+
+private val AppIconSize = 36.dp

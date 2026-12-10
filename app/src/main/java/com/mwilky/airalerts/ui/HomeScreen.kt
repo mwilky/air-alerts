@@ -27,8 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -36,24 +36,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.draw.clip
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Velocity
-import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -91,7 +80,7 @@ internal fun LazyPageScaffold(title: String, content: LazyListScope.() -> Unit) 
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 modifier = Modifier
-                    .widthIn(max = 640.dp)
+                    .widthIn(max = MaxPageWidth)
                     .fillMaxWidth(),
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
                 content = content
@@ -135,7 +124,7 @@ internal fun ScrollingPage(
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 640.dp)
+                .widthIn(max = MaxPageWidth)
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .padding(top = topPadding),
@@ -456,14 +445,14 @@ private fun PausedCard(pausedUntil: Long, onResume: () -> Unit) {
         icon = Icons.Rounded.NotificationsPaused,
         statusText = stringResource(R.string.pause_status),
         accentColor = c.onSurfaceVariant,
-        containerColor = c.surfaceVariant,
+        containerColor = c.surfaceContainerHigh,
         contentColor = c.onSurfaceVariant,
         bottomAction = {
             Button(
                 onClick = onResume,
                 modifier = Modifier.fillMaxWidth(),
                 shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.buttonColors(containerColor = c.onSurfaceVariant, contentColor = c.surfaceVariant)
+                colors = ButtonDefaults.buttonColors(containerColor = c.onSurfaceVariant, contentColor = c.surface)
             ) {
                 ButtonLabel(Icons.Rounded.PlayArrow, stringResource(R.string.pause_resume_btn))
             }
@@ -560,13 +549,7 @@ private fun BandStatusCard(
             modifier = Modifier.fillMaxWidth(),
             shapes = ButtonDefaults.shapes()
         ) {
-            if (busy) {
-                LoadingIndicator(modifier = Modifier.size(ButtonDefaults.IconSize))
-                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                Text(stringResource(R.string.band_test_running))
-            } else {
-                ButtonLabel(Icons.Rounded.Vibration, stringResource(R.string.band_test_btn))
-            }
+            TestBuzzButtonContent(busy)
         }
     }
     // Under Test buzz, as the pop-out is too narrow for both side by side.
@@ -603,7 +586,7 @@ private fun BandStatusCard(
             icon = Icons.Rounded.Watch,
             statusText = status,
             accentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             trailing = trailing,
             bottomAction = buttons
@@ -689,7 +672,7 @@ private fun BandChipPill(accent: Color, battery: BandBattery?, checkingBattery: 
 @Composable
 private fun BatteryBadge(battery: BandBattery?, checking: Boolean, compact: Boolean = false) {
     val context = LocalContext.current
-    val stale = battery != null && System.currentTimeMillis() - battery.atMillis > STALE_BATTERY_MS
+    val stale = isBatteryStale(battery)
     val description = when {
         checking -> stringResource(R.string.band_battery_checking)
         battery == null -> ""
@@ -738,6 +721,30 @@ private fun batteryIcon(battery: BandBattery): ImageVector = when {
 }
 
 private const val STALE_BATTERY_MS = 10 * 60_000L
+
+@Composable
+private fun isBatteryStale(battery: BandBattery?): Boolean {
+    if (battery == null) return false
+    val inPreview = LocalInspectionMode.current
+    val stale by produceState(
+        initialValue = !inPreview && System.currentTimeMillis() - battery.atMillis > STALE_BATTERY_MS,
+        battery
+    ) {
+        if (inPreview) {
+            value = false
+            return@produceState
+        }
+        val remaining = battery.atMillis + STALE_BATTERY_MS - System.currentTimeMillis()
+        if (remaining <= 0L) {
+            value = true
+        } else {
+            value = false
+            delay(remaining)
+            value = true
+        }
+    }
+    return stale
+}
 
 
 // Previews

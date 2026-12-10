@@ -2,6 +2,7 @@
 
 package com.mwilky.airalerts.ui
 
+import android.provider.Settings
 import androidx.compose.animation.*
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -48,10 +50,7 @@ import androidx.graphics.shapes.RoundedPolygon
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mwilky.airalerts.R
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.spring
 import com.mwilky.airalerts.Environment
 import com.mwilky.airalerts.band.BuzzRun
 import com.mwilky.airalerts.Licensing
@@ -176,8 +175,15 @@ fun OnboardingScreen(onComplete: () -> Unit, onBuy: () -> Unit = {}, viewModel: 
                 onAllowNotificationAccess = envSupport.actions.onAllowNotificationAccess,
                 onAllowContacts = envSupport.actions.onAllowContacts
             )
-            OnboardingStep.TRIAL -> state.licence?.let { licence ->
-                TrialStepContent(status = licence, onBuy = onBuy)
+            OnboardingStep.TRIAL -> {
+                val licence = state.licence
+                if (licence != null) {
+                    TrialStepContent(status = licence, onBuy = onBuy)
+                } else {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        LoadingIndicator()
+                    }
+                }
             }
             OnboardingStep.TEST -> TestStepContent(
                 busy = state.busy,
@@ -286,19 +292,27 @@ internal fun StepHero(
     val container by animateColorAsState(style.container, colorSpec, label = "heroContainer")
     val onContainer by animateColorAsState(style.onContainer, colorSpec, label = "heroContent")
 
-    val idle = rememberInfiniteTransition(label = "heroIdle")
-    val turn by idle.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(HERO_TURN_MS, easing = LinearEasing)),
-        label = "heroTurn"
-    )
-    val breath by idle.animateFloat(
-        initialValue = 1f,
-        targetValue = HERO_BREATH_SCALE,
-        animationSpec = infiniteRepeatable(tween(HERO_BREATH_MS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "heroBreath"
-    )
+    val reducedMotion = rememberReducedMotion()
+    val turn: Float
+    val breath: Float
+    if (reducedMotion) {
+        turn = 0f
+        breath = 1f
+    } else {
+        val idle = rememberInfiniteTransition(label = "heroIdle")
+        turn = idle.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(HERO_TURN_MS, easing = LinearEasing)),
+            label = "heroTurn"
+        ).value
+        breath = idle.animateFloat(
+            initialValue = 1f,
+            targetValue = HERO_BREATH_SCALE,
+            animationSpec = infiniteRepeatable(tween(HERO_BREATH_MS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "heroBreath"
+        ).value
+    }
 
     // Only a change seen on the same step celebrates, not arriving at a step that's already done.
     val bounce = remember { Animatable(1f) }
@@ -344,6 +358,16 @@ internal fun StepHero(
                 Icon(icon, contentDescription = null, tint = onContainer, modifier = Modifier.size(64.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun rememberReducedMotion(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        }.getOrDefault(false)
     }
 }
 
@@ -502,7 +526,7 @@ internal fun StepColumn(
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 640.dp)
+                .widthIn(max = MaxPageWidth)
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -662,25 +686,30 @@ private fun TestStepContent(busy: Boolean, ready: Boolean, lastRun: BuzzRun?, su
  */
 @Composable
 private fun TestSuccess() {
-    val scale = remember { Animatable(0f) }
-    val rotation = remember { Animatable(-120f) }
-    val tick = remember { Animatable(0f) }
+    val reducedMotion = rememberReducedMotion()
+    val scale = remember { Animatable(if (reducedMotion) 1f else 0f) }
+    val rotation = remember { Animatable(if (reducedMotion) 0f else -120f) }
+    val tick = remember { Animatable(if (reducedMotion) 1f else 0f) }
     val ripples = remember { List(3) { Animatable(0f) } }
-    val words = remember { Animatable(0f) }
-    val wordsSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
-    LaunchedEffect(Unit) {
-        launch { scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) }
-        launch { rotation.animateTo(0f, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessVeryLow)) }
+    val words = remember { Animatable(if (reducedMotion) 1f else 0f) }
+    val slowSpatial = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    val defaultSpatial = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val fastSpatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val slowEffects = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
+    LaunchedEffect(reducedMotion) {
+        if (reducedMotion) return@LaunchedEffect
+        launch { scale.animateTo(1f, defaultSpatial) }
+        launch { rotation.animateTo(0f, slowSpatial) }
         ripples.forEachIndexed { i, ripple ->
             launch {
                 delay(150L + 220L * i)
-                ripple.animateTo(1f, tween(durationMillis = 1100, easing = LinearOutSlowInEasing))
+                ripple.animateTo(1f, slowEffects)
             }
         }
         delay(250)
-        launch { tick.animateTo(1f, spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMedium)) }
+        launch { tick.animateTo(1f, fastSpatial) }
         delay(150)
-        words.animateTo(1f, wordsSpec)
+        words.animateTo(1f, slowSpatial)
     }
 
     val shape = MaterialShapes.Cookie12Sided.toShape()
@@ -693,7 +722,7 @@ private fun TestSuccess() {
         contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier.widthIn(max = 640.dp),
+            modifier = Modifier.widthIn(max = MaxPageWidth),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

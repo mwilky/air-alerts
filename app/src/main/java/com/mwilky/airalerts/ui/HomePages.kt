@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PhoneCallback
 import androidx.compose.material.icons.automirrored.rounded.Message
@@ -298,7 +297,7 @@ internal fun HomePageToggle(
 
     Row(
         modifier = Modifier
-            .widthIn(max = 640.dp)
+            .widthIn(max = MaxPageWidth)
             .fillMaxWidth()
             // The gap below the strip lives here, not on the pages, so it stays put while they scroll.
             .padding(horizontal = 20.dp, vertical = 16.dp),
@@ -321,8 +320,8 @@ internal fun HomePageToggle(
                     // Circular while it's only an icon, rounded rectangle once it carries a label.
                     shapes = ToggleButtonShapes(
                         shape = CircleShape,
-                        pressedShape = RoundedCornerShape(14.dp),
-                        checkedShape = RoundedCornerShape(18.dp)
+                        pressedShape = MaterialTheme.shapes.medium,
+                        checkedShape = MaterialTheme.shapes.large
                     ),
                     // Surface tones rather than primary: the selected tab is a step darker than the
                     // unselected ones instead of a colour change.
