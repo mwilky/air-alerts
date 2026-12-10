@@ -81,7 +81,7 @@
     <string name="calls_hero_title">Buzz for calls</string>
     <string name="calls_off_hint">Call buzzes are paused while this is off. Your rules are saved.</string>
     <string name="calls_fav_title">Favourite contacts</string>
-    <string name="calls_fav_desc">Always buzz for calls from starred contacts.</string>
+    <string name="calls_fav_desc">Calls from starred contacts.</string>
     <string name="calls_contacts_title">All other contacts</string>
     <string name="calls_contacts_desc">Calls from anyone else saved in Contacts.</string>
     <string name="calls_unknown_title">Unknown numbers</string>
@@ -94,7 +94,7 @@
     <string name="notifs_hero_title">Buzz for notifications</string>
     <string name="notifs_off_hint">Notification buzzes are paused while this is off. Your rules are saved.</string>
     <string name="notifs_fav_title">Favourite contacts</string>
-    <string name="notifs_fav_desc">Always buzz for notifications from starred contacts, in any app.</string>
+    <string name="notifs_fav_desc">Notifications from starred contacts, in any app.</string>
     <string name="notifs_others_title">All other notifications</string>
     <string name="notifs_others_desc">Notifications not matched by another rule.</string>
     <string name="notifs_contact_rules_header">Contact rules (%1$d)</string>
@@ -117,7 +117,10 @@
     <string name="pattern_desc_single">Two crisp, rapid taps.</string>
     <string name="pattern_desc_double">Two quick buzzes with a brief pause between them.</string>
     <string name="pattern_desc_long">A sustained pulse followed by a short tap.</string>
-    <string name="settings_pattern_try">Try pattern</string>
+    <string name="settings_call_pattern_title">Call buzz pattern</string>
+    <string name="settings_call_pattern_try">Try call buzz</string>
+    <string name="settings_notif_pattern_title">Notification buzz pattern</string>
+    <string name="settings_notif_pattern_try">Try notification buzz</string>
     <string name="settings_ring_title">While a call rings</string>
     <string name="ring_gap_fast">1&#160;s</string>
     <string name="ring_gap_medium">1.5&#160;s</string>

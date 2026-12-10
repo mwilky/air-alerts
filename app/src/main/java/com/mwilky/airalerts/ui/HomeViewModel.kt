@@ -138,9 +138,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Buzzes with the Settings tab's pattern. */
+    /** Buzzes with the Settings tab's default notification pattern. */
     fun testBuzz() {
-        viewModelScope.launch { tryPattern(app.store.currentSettings().buzzPattern) }
+        viewModelScope.launch { tryPattern(app.store.currentSettings().notifBuzzPattern) }
     }
 
     private fun tryPattern(pattern: BuzzPattern) = app.buzzer.request(AlertBuzzer.Trigger(AlertKind.TEST, pattern))
@@ -205,7 +205,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             when (action) {
-                is ConditionsAction.ChangePattern -> app.store.setBuzzPattern(action.pattern)
+                is ConditionsAction.ChangeCallPattern -> app.store.setCallBuzzPattern(action.pattern)
+                is ConditionsAction.ChangeNotifPattern -> app.store.setNotifBuzzPattern(action.pattern)
                 is ConditionsAction.ChangeRingSpeed -> app.store.setRingSpeed(action.speed)
                 is ConditionsAction.ChangeCooldown -> app.store.setCooldown(action.cooldown)
                 is ConditionsAction.ToggleDnd -> app.store.setDndQuiet(action.on)

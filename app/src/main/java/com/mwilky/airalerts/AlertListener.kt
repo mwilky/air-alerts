@@ -118,7 +118,7 @@ class AlertListener : NotificationListenerService() {
             if (kind == AlertKind.NOTIFICATION && recent.isSuppressed(sbn.key, onlyAlertOnce, now)) return@launch
             if (chatKey != null && !cooldowns.tryBuzz(chatKey, match.conditions.cooldown ?: settings.cooldown, now)) return@launch
             if (kind == AlertKind.NOTIFICATION && !recent.tryRecord(sbn.key, onlyAlertOnce, now)) return@launch
-            app.buzzer.request(AlertBuzzer.Trigger(kind, match.pattern(settings), appName, sbn.postTime, ringing))
+            app.buzzer.request(AlertBuzzer.Trigger(kind, match.pattern(settings, kind), appName, sbn.postTime, ringing))
         }
     }
 

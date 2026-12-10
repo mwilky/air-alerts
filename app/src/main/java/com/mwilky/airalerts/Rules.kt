@@ -92,8 +92,11 @@ data class TextRule(
 
 /** The rule or default row a call or notification fell to: whether it buzzes, and its conditions. */
 data class RuleMatchResult(val buzz: Boolean, val conditions: RuleConditions) {
-    /** Its own pattern, else the Settings tab's. */
-    fun pattern(settings: AlertSettings) = conditions.pattern ?: settings.buzzPattern
+    /** Its own pattern, else the Settings tab's default for [kind]. */
+    fun pattern(settings: AlertSettings, kind: AlertKind) = conditions.pattern ?: when (kind) {
+        AlertKind.CALL -> settings.callBuzzPattern
+        AlertKind.NOTIFICATION, AlertKind.TEST -> settings.notifBuzzPattern
+    }
 }
 
 /**

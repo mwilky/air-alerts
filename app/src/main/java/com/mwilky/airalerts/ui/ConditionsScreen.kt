@@ -49,7 +49,8 @@ import java.util.Locale
 
 /** What the Settings tab can change. */
 sealed interface ConditionsAction {
-    data class ChangePattern(val pattern: BuzzPattern) : ConditionsAction
+    data class ChangeCallPattern(val pattern: BuzzPattern) : ConditionsAction
+    data class ChangeNotifPattern(val pattern: BuzzPattern) : ConditionsAction
     data class TryPattern(val pattern: BuzzPattern) : ConditionsAction
     data class ChangeRingSpeed(val speed: RingSpeed) : ConditionsAction
     data class ChangeCooldown(val cooldown: Cooldown) : ConditionsAction
@@ -123,25 +124,21 @@ fun ConditionsContent(settings: AlertSettings, onAction: (ConditionsAction) -> U
 
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             RuleGroupHeader(stringResource(R.string.settings_buzz_header))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ConnectedChoice(
-                    options = BuzzPattern.entries.map { it to patternLabel(it) },
-                    selected = settings.buzzPattern,
-                    onSelect = { onAction(ConditionsAction.ChangePattern(it)) }
-                )
-                AnimatedText(
-                    text = patternDescription(settings.buzzPattern),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            val patternOptions = BuzzPattern.entries.map { it to patternLabel(it) }
+            ChoiceGroup(
+                title = stringResource(R.string.settings_call_pattern_title),
+                description = patternDescription(settings.callBuzzPattern),
+                options = patternOptions,
+                selected = settings.callBuzzPattern,
+                onSelect = { onAction(ConditionsAction.ChangeCallPattern(it)) }
+            )
             OutlinedButton(
-                onClick = { onAction(ConditionsAction.TryPattern(settings.buzzPattern)) },
+                onClick = { onAction(ConditionsAction.TryPattern(settings.callBuzzPattern)) },
                 enabled = canTry,
                 modifier = Modifier.fillMaxWidth(),
                 shapes = ButtonDefaults.shapes()
             ) {
-                ButtonLabel(Icons.Rounded.Vibration, stringResource(R.string.settings_pattern_try))
+                ButtonLabel(Icons.Rounded.Vibration, stringResource(R.string.settings_call_pattern_try))
             }
             ChoiceGroup(
                 title = stringResource(R.string.settings_ring_title),
@@ -160,6 +157,21 @@ fun ConditionsContent(settings: AlertSettings, onAction: (ConditionsAction) -> U
                 selected = settings.ringSpeed,
                 onSelect = { onAction(ConditionsAction.ChangeRingSpeed(it)) }
             )
+            ChoiceGroup(
+                title = stringResource(R.string.settings_notif_pattern_title),
+                description = patternDescription(settings.notifBuzzPattern),
+                options = patternOptions,
+                selected = settings.notifBuzzPattern,
+                onSelect = { onAction(ConditionsAction.ChangeNotifPattern(it)) }
+            )
+            OutlinedButton(
+                onClick = { onAction(ConditionsAction.TryPattern(settings.notifBuzzPattern)) },
+                enabled = canTry,
+                modifier = Modifier.fillMaxWidth(),
+                shapes = ButtonDefaults.shapes()
+            ) {
+                ButtonLabel(Icons.Rounded.Vibration, stringResource(R.string.settings_notif_pattern_try))
+            }
             ChoiceGroup(
                 title = stringResource(R.string.cooldown_title),
                 description = cooldownDescription(settings.cooldown),
@@ -618,7 +630,8 @@ fun ConditionsScreenPreview() {
     AirAlertsTheme {
         ConditionsContent(
             settings = AlertSettings(
-                buzzPattern = BuzzPattern.DOUBLE,
+                callBuzzPattern = BuzzPattern.LONG,
+                notifBuzzPattern = BuzzPattern.DOUBLE,
                 cooldown = Cooldown.FIVE_MINUTES,
                 quietHours = true,
                 quietSchedule = QuietHoursSchedule(QuietHoursRepeat.WEEKDAYS_WEEKENDS, QuietWindow(23 * 60 + 30, 9 * 60))

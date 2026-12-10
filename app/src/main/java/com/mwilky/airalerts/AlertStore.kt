@@ -43,8 +43,9 @@ data class AlertSettings(
     val appRules: List<AppRule> = emptyList(),
     /** Checked before every other notification rule, in the order they were added. */
     val textRules: List<TextRule> = emptyList(),
-    /** The Settings tab. Every rule buzzes with [buzzPattern] unless it has its own. */
-    val buzzPattern: BuzzPattern = BuzzPattern.SINGLE,
+    /** The Settings tab. Call and notification rules use their respective defaults unless overridden. */
+    val callBuzzPattern: BuzzPattern = BuzzPattern.SINGLE,
+    val notifBuzzPattern: BuzzPattern = BuzzPattern.SINGLE,
     val ringSpeed: RingSpeed = RingSpeed.FAST,
     /** At most one notification buzz per chat or app this often; calls are never held back. */
     val cooldown: Cooldown = Cooldown.OFF,
@@ -134,6 +135,7 @@ class AlertStore(private val context: Context) {
         .map { p ->
             // Before the Calls and Notifications pages one switch covered both, with a row each.
             val wasOn = p[ENABLED] ?: false
+            val legacyPattern = BuzzPattern.entries.firstOrNull { it.name == p[BUZZ_PATTERN] } ?: BuzzPattern.SINGLE
             AlertSettings(
                 calls = p[CALLS_ON] ?: (wasOn && (p[CALLS] ?: true)),
                 notifications = p[NOTIFICATIONS_ON] ?: (wasOn && (p[NOTIFICATIONS] ?: true)),
@@ -146,7 +148,8 @@ class AlertStore(private val context: Context) {
                 senderRules = RuleJson.decodeContacts(p[SENDER_RULES]),
                 appRules = RuleJson.decodeApps(p[APP_RULES]),
                 textRules = RuleJson.decodeTexts(p[TEXT_RULES]),
-                buzzPattern = BuzzPattern.entries.firstOrNull { it.name == p[BUZZ_PATTERN] } ?: BuzzPattern.SINGLE,
+                callBuzzPattern = BuzzPattern.entries.firstOrNull { it.name == p[CALL_BUZZ_PATTERN] } ?: legacyPattern,
+                notifBuzzPattern = BuzzPattern.entries.firstOrNull { it.name == p[NOTIF_BUZZ_PATTERN] } ?: legacyPattern,
                 ringSpeed = RingSpeed.entries.firstOrNull { it.name == p[RING_SPEED] } ?: RingSpeed.FAST,
                 cooldown = Cooldown.entries.firstOrNull { it.name == p[COOLDOWN] } ?: Cooldown.OFF,
                 dndQuiet = p[DND_QUIET] ?: true,
@@ -215,7 +218,8 @@ class AlertStore(private val context: Context) {
     suspend fun setNotifFavourites(value: Boolean) = context.dataStore.edit { it[NOTIF_FAVOURITES] = value }
     suspend fun setNotifOthers(value: Boolean) = context.dataStore.edit { it[NOTIF_OTHERS] = value }
 
-    suspend fun setBuzzPattern(pattern: BuzzPattern) = context.dataStore.edit { it[BUZZ_PATTERN] = pattern.name }
+    suspend fun setCallBuzzPattern(pattern: BuzzPattern) = context.dataStore.edit { it[CALL_BUZZ_PATTERN] = pattern.name }
+    suspend fun setNotifBuzzPattern(pattern: BuzzPattern) = context.dataStore.edit { it[NOTIF_BUZZ_PATTERN] = pattern.name }
     suspend fun setRingSpeed(speed: RingSpeed) = context.dataStore.edit { it[RING_SPEED] = speed.name }
     suspend fun setCooldown(cooldown: Cooldown) = context.dataStore.edit { it[COOLDOWN] = cooldown.name }
     suspend fun setDndQuiet(value: Boolean) = context.dataStore.edit { it[DND_QUIET] = value }
@@ -411,6 +415,8 @@ class AlertStore(private val context: Context) {
         private val APP_RULES = stringPreferencesKey("app_rules")
         private val TEXT_RULES = stringPreferencesKey("text_rules")
         private val BUZZ_PATTERN = stringPreferencesKey("buzz_pattern")
+        private val CALL_BUZZ_PATTERN = stringPreferencesKey("call_buzz_pattern")
+        private val NOTIF_BUZZ_PATTERN = stringPreferencesKey("notif_buzz_pattern")
         private val RING_SPEED = stringPreferencesKey("ring_speed")
         private val COOLDOWN = stringPreferencesKey("cooldown")
         private val DND_QUIET = booleanPreferencesKey("dnd_quiet")

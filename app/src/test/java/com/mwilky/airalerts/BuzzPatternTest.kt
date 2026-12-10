@@ -37,10 +37,12 @@ class BuzzPatternTest {
     }
 
     @Test
-    fun theMatchUsesItsOwnPatternElseTheSettingsTabs() {
-        val settings = AlertSettings(buzzPattern = BuzzPattern.DOUBLE)
-        assertEquals(BuzzPattern.DOUBLE, RuleMatchResult(true, RuleConditions()).pattern(settings))
-        assertEquals(BuzzPattern.LONG, RuleMatchResult(true, RuleConditions(pattern = BuzzPattern.LONG)).pattern(settings))
+    fun theMatchUsesItsOwnPatternElseTheSettingsTabsDefaultForItsKind() {
+        val settings = AlertSettings(callBuzzPattern = BuzzPattern.LONG, notifBuzzPattern = BuzzPattern.DOUBLE)
+        assertEquals(BuzzPattern.LONG, RuleMatchResult(true, RuleConditions()).pattern(settings, AlertKind.CALL))
+        assertEquals(BuzzPattern.DOUBLE, RuleMatchResult(true, RuleConditions()).pattern(settings, AlertKind.NOTIFICATION))
+        assertEquals(BuzzPattern.SINGLE, RuleMatchResult(true, RuleConditions(pattern = BuzzPattern.SINGLE)).pattern(settings, AlertKind.CALL))
+        assertEquals(BuzzPattern.LONG, RuleMatchResult(true, RuleConditions(pattern = BuzzPattern.LONG)).pattern(settings, AlertKind.NOTIFICATION))
     }
 
     @Test

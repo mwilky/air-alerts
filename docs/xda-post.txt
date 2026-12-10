@@ -53,8 +53,7 @@ Everything is free for 30 days, then a one-off purchase unlocks it for good. The
 [B]Settings[/B]
 [LIST]
 [*]The Settings tab has two sections, Buzz and Conditions. Both set defaults that apply to every rule.
-[*][B]Buzz pattern:[/B] [B]Quick[/B] is one quick buzz, two short taps close together, and is the one to start with. [B]Repeat[/B] is the quick buzz twice, with a short pause between. [B]Long[/B] is a longer buzz, one long pulse, then a short one.
-[*][B]Try this buzz[/B] button that sends one buzz with the pattern you've picked.
+[*][B]Buzz patterns:[/B] pick separate defaults for calls and for notifications, each with its own Try button. [B]Quick[/B] is two short taps close together (the default), [B]Repeat[/B] is the quick buzz twice with a short pause between, and [B]Long[/B] is one long pulse then a short one.
 [*][B]While a call rings:[/B] a ringing call buzzes every 1 s (to start with), 1.5 s or 2 s until it's answered or stops ringing.
 [*][B]Wait between buzzes[/B] (off to start with): pick 1 min, 5 min or 15 min and, after a buzz, the same chat won't buzz again until that time has passed. Each chat, one-to-one or group, has its own wait, and apps that aren't chats have one wait for the whole app. Calls always buzz.
 [*]A notification held back by the wait still arrives on your phone as normal. Only the buzz is skipped. This is separate from messages sharing a buzz while one is going out, which happens whatever the wait is.
@@ -75,17 +74,17 @@ Everything is free for 30 days, then a one-off purchase unlocks it for good. The
 [B]Home[/B]
 [LIST]
 [*]Calls and Notifications pages, each with its own on/off switch. Both start off, and rules are kept while a page is off.
-[*]A status chip beside the Calls and Notifications switcher shows your Fitbit Air's state and battery level. Tap it for a status card with when it last buzzed, the battery level, a [B]Test buzz[/B] button, which uses the Settings tab's buzz pattern, and a [B]Pause buzzes[/B] button under it.
+[*]A status chip beside the Calls and Notifications switcher shows your Fitbit Air's state and battery level. Tap it for a status card with when it last buzzed, the battery level, a [B]Test buzz[/B] button, which uses your default notification buzz pattern, and a [B]Pause buzzes[/B] button under it.
 [*]The battery level is read whenever you open Home, at most once a minute.
 [*]If something is stopping buzzes (Bluetooth off, a permission revoked, no Fitbit Air paired), a card on Home says what and how to fix it.
-[*][B]Pause buzzes:[/B] pause for 1 hour, for 3 hours or until you resume. While buzzes are paused, calls and notifications don't buzz your Fitbit Air. Test buzz and Try this buzz still work.
+[*][B]Pause buzzes:[/B] pause for 1 hour, for 3 hours or until you resume. While buzzes are paused, calls and notifications don't buzz your Fitbit Air. Test buzz and the Try buttons on Settings still work.
 [*]A [B]Buzzes paused[/B] card at the top of Home says until when and has a [B]Resume[/B] button, and the status chip shows Paused. A timed pause ends by itself.
 [*][B]Quick Settings tile:[/B] one tap pauses for an hour, another tap resumes, and the tile shows until when.
 [/LIST]
 
 [B]Buzzes[/B]
 [LIST]
-[*][B]Test buzz[/B] button that sends one buzz, with the Settings tab's pattern, to check everything is working.
+[*][B]Test buzz[/B] button that sends one buzz, with your default notification pattern, to check everything is working.
 [*]Each step of the last buzz with how long it took: [I]connected, answered, secure connection set up, buzz sent and confirmed, connection given back to Google Health[/I].
 [*]A list of recent buzzes and misses, with the reason for each miss. Calls and notifications that arrive while buzzes are paused aren't listed, and neither are notifications held back by the wait between buzzes.
 [/LIST]
