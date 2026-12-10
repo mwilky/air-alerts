@@ -152,6 +152,8 @@
     <string name="conditions_quiet_hours_day_off">No quiet hours</string>
     <string name="conditions_quiet_hours_overnight">Overnight times belong to the day they start on. Friday\'s run into Saturday morning.</string>
     <string name="conditions_quiet_hours_dialog_title">%1$s · %2$s</string>
+    <string name="time_picker_switch_to_input">Switch to text input</string>
+    <string name="time_picker_switch_to_clock">Switch to clock</string>
     <string name="dialog_save">Save</string>
 
     <!-- Rule conditions editor -->
