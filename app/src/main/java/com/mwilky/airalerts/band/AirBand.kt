@@ -116,17 +116,19 @@ class AirBand(private val context: Context) {
      * keep taking the band.
      */
     suspend fun checkBattery() {
-        if (mutex.isLocked) return
-        val now = SystemClock.elapsedRealtime()
-        if (lastBatteryCheck != 0L && now - lastBatteryCheck < BATTERY_CHECK_GAP_MS) return
-        lastBatteryCheck = now
-        mutex.withLock {
+        if (!mutex.tryLock()) return
+        try {
+            val now = SystemClock.elapsedRealtime()
+            if (lastBatteryCheck != 0L && now - lastBatteryCheck < BATTERY_CHECK_GAP_MS) return
+            lastBatteryCheck = now
             _checkingBattery.value = true
             try {
                 Session(repeatWhile = null, buzz = false).run()
             } finally {
                 _checkingBattery.value = false
             }
+        } finally {
+            mutex.unlock()
         }
     }
 
@@ -228,11 +230,11 @@ class AirBand(private val context: Context) {
                     }
                 }
             }
-            val took = buzzedAt?.let { it - start }
+            val failure = run.steps.values.filterIsInstance<StepState.Failed>().firstOrNull()?.failure
+            val took = buzzedAt?.let { it - start } ?: if (!buzz && failure == null) SystemClock.elapsedRealtime() - start else null
             return if (took != null) {
                 BuzzResult.Buzzed(took)
             } else {
-                val failure = run.steps.values.filterIsInstance<StepState.Failed>().firstOrNull()?.failure
                 BuzzResult.Missed(failure ?: BuzzFailure(BuzzError.UNEXPECTED))
             }
         }
@@ -307,7 +309,7 @@ class AirBand(private val context: Context) {
                 val settled = lastBandReset > start && lastSessionReady > lastBandReset
                 if (settled && now - lastSessionReady >= QUIET_MS) return
                 if (now - start >= QUIET_MAX_MS) return
-                kotlinx.coroutines.delay(50)
+                delay(50)
             }
         }
 
@@ -540,6 +542,9 @@ class AirBand(private val context: Context) {
                             dtls.send(ack, 0, ack.size)
                         }
                         continue
+                    }
+                    if (message.type == Coap.TYPE_RST && message.messageId == messageId) {
+                        throw BandException(BuzzError.REJECTED, "reset")
                     }
                     if (!message.token.contentEquals(token)) continue
                     if (message.type == Coap.TYPE_CON) {

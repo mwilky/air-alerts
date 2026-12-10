@@ -98,6 +98,7 @@ internal class AirLink(
      * band can't be reached or doesn't have the channel.
      */
     suspend fun open() {
+        @Suppress("DEPRECATION") // 6-arg overload needed for minSdk 31; SDK 37 deprecated it.
         val g = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, handler)
             ?: throw BandException(BuzzError.OUT_OF_REACH, "connectGatt returned null")
         gatt = g
@@ -153,8 +154,13 @@ internal class AirLink(
                 busyRetries = 0
             }
             BluetoothStatusCodes.ERROR_GATT_WRITE_REQUEST_BUSY -> {
-                writes.addFirst(packet)
-                handler.postDelayed({ writeNext() }, BUSY_RETRY_MS)
+                if (++busyRetries <= MAX_BUSY_RETRIES) {
+                    writes.addFirst(packet)
+                    handler.postDelayed({ writeNext() }, BUSY_RETRY_MS)
+                } else {
+                    busyRetries = 0
+                    Log.w(TAG, "write of ${packet.size} bytes busy after $MAX_BUSY_RETRIES retries")
+                }
             }
             else -> Log.w(TAG, "write of ${packet.size} bytes refused")
         }
@@ -182,13 +188,10 @@ internal class AirLink(
         }
         c.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
         c.value = packet
-        return when {
-            g.writeCharacteristic(c) -> BluetoothStatusCodes.SUCCESS
-            ++busyRetries <= MAX_BUSY_RETRIES -> BluetoothStatusCodes.ERROR_GATT_WRITE_REQUEST_BUSY
-            else -> {
-                busyRetries = 0
-                BluetoothStatusCodes.ERROR_UNKNOWN
-            }
+        return if (g.writeCharacteristic(c)) {
+            BluetoothStatusCodes.SUCCESS
+        } else {
+            BluetoothStatusCodes.ERROR_GATT_WRITE_REQUEST_BUSY
         }
     }
 

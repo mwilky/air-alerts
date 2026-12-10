@@ -6,7 +6,6 @@ package com.mwilky.airalerts.band
  */
 internal object Coap {
     const val TYPE_CON = 0
-    const val TYPE_NON = 1
     const val TYPE_ACK = 2
     const val TYPE_RST = 3
 

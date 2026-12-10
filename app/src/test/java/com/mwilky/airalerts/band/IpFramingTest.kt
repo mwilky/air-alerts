@@ -35,6 +35,22 @@ class IpFramingTest {
     }
 
     @Test
+    fun udpChecksumVerifies() {
+        val p = IpFraming.build(datagram, identification = 0x1234)
+        val udpLength = p.size - 20
+        var sum = (datagram.srcAddress ushr 16).toLong() + (datagram.srcAddress and 0xFFFF) +
+            (datagram.dstAddress ushr 16).toLong() + (datagram.dstAddress and 0xFFFF) + 17 + udpLength
+        var i = 20
+        while (i + 1 < p.size) {
+            sum += ((p[i].toInt() and 0xFF) shl 8) or (p[i + 1].toInt() and 0xFF)
+            i += 2
+        }
+        if (i < p.size) sum += (p[i].toInt() and 0xFF) shl 8
+        while (sum shr 16 != 0L) sum = (sum and 0xFFFF) + (sum shr 16)
+        assertEquals(0xFFFFL, sum)
+    }
+
+    @Test
     fun roundTrip() {
         assertEquals(datagram, IpFraming.parse(IpFraming.build(datagram, 1)))
     }

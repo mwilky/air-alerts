@@ -116,8 +116,8 @@ internal object IpFraming {
     }
 
     private fun udpChecksum(d: Datagram, p: ByteArray, udpOffset: Int, udpLength: Int): Int {
-        val pseudo = (d.srcAddress.toLong() ushr 16) + (d.srcAddress and 0xFFFF) +
-            (d.dstAddress.toLong() ushr 16) + (d.dstAddress and 0xFFFF) + PROTOCOL_UDP + udpLength
+        val pseudo = (d.srcAddress ushr 16).toLong() + (d.srcAddress and 0xFFFF) +
+            (d.dstAddress ushr 16).toLong() + (d.dstAddress and 0xFFFF) + PROTOCOL_UDP + udpLength
         val sum = checksum(p, udpOffset, udpLength, pseudo).inv() and 0xFFFF
         return if (sum == 0) 0xFFFF else sum
     }
