@@ -8,36 +8,36 @@
     <!-- Band card -->
     <string name="band_title">Google Fitbit Air</string>
     <string name="band_status_ready">Ready</string>
-    <string name="band_last_buzz">Last buzz at %1$s.</string>
-    <string name="band_last_failed">Last try at %1$s failed. %2$s</string>
-    <string name="home_band_never_buzzed">No buzz yet.</string>
+    <string name="band_last_buzz">Last buzzed at %1$s.</string>
+    <string name="band_last_failed">Last attempt at %1$s failed. %2$s</string>
+    <string name="home_band_never_buzzed">No buzzes yet.</string>
     <string name="band_battery">Battery was %1$d%% at %2$s.</string>
-    <string name="band_battery_charging">Battery was %1$d%% at %2$s, on charge.</string>
-    <string name="band_battery_now">Battery is at %1$d%%.</string>
-    <string name="band_battery_now_charging">Battery is at %1$d%%, on charge.</string>
+    <string name="band_battery_charging">Battery was %1$d%% at %2$s (charging).</string>
+    <string name="band_battery_now">Battery at %1$d%%.</string>
+    <string name="band_battery_now_charging">Battery at %1$d%% (charging).</string>
     <string name="band_battery_checking">Checking battery&#8230;</string>
     <string name="battery_percent">%1$d%%</string>
     <string name="band_test_btn">Test buzz</string>
     <string name="band_test_running">Buzzing&#8230;</string>
-    <string name="band_blocked_hint">Something is stopping buzzes. Fix it on the Home tab.</string>
-    <string name="test_card_title">Try a buzz</string>
-    <string name="test_card_desc">Sends one buzz to your Fitbit Air to check it\'s working. Each step is listed below with how long it took.</string>
-    <string name="test_status_never">Not tried yet</string>
+    <string name="band_blocked_hint">Action needed before buzzes can work. Check the Home tab.</string>
+    <string name="test_card_title">Test your Fitbit Air</string>
+    <string name="test_card_desc">Send a quick buzz to your Fitbit Air to verify your connection. Step timings appear below.</string>
+    <string name="test_status_never">Not tested</string>
     <string name="test_status_worked">Working</string>
-    <string name="test_status_failed">Last try failed</string>
+    <string name="test_status_failed">Failed</string>
     <string name="test_status_busy">Buzzing&#8230;</string>
-    <string name="test_status_blocked">Can\'t buzz</string>
+    <string name="test_status_blocked">Unavailable</string>
 
     <!-- Pause buzzes: the status card's button and menu, the Home card, and the Quick Settings tile -->
     <string name="pause_btn">Pause buzzes</string>
     <string name="pause_one_hour">For 1 hour</string>
     <string name="pause_three_hours">For 3 hours</string>
-    <string name="pause_until_resumed">Until I resume</string>
+    <string name="pause_until_resumed">Until resumed</string>
     <string name="pause_resume_btn">Resume</string>
     <string name="pause_status">Paused</string>
     <string name="pause_card_title">Buzzes paused</string>
-    <string name="pause_card_desc_until">Your Fitbit Air won\'t buzz for calls or notifications until %1$s. Test buzz still works.</string>
-    <string name="pause_card_desc_resumed">Your Fitbit Air won\'t buzz for calls or notifications until you resume. Test buzz still works.</string>
+    <string name="pause_card_desc_until">Calls and notifications won\'t buzz your Fitbit Air until %1$s. Test buzzes still work.</string>
+    <string name="pause_card_desc_resumed">Calls and notifications are paused until you resume. Test buzzes still work.</string>
     <string name="tile_pause_label">Pause buzzes</string>
     <string name="tile_pause_until">Until %1$s</string>
     <string name="tile_pause_until_resumed">Until resumed</string>
@@ -45,23 +45,23 @@
     <!-- Last buzz (steps) -->
     <string name="steps_header">Last buzz</string>
     <string name="step_found">Connected to your Fitbit Air</string>
-    <string name="step_link">Your Fitbit Air answered</string>
-    <string name="step_secure">Secure connection set up</string>
-    <string name="step_buzz">Buzz sent and confirmed</string>
-    <string name="step_handback">Connection given back to Google Health</string>
+    <string name="step_link">Your Fitbit Air responded</string>
+    <string name="step_secure">Secure channel ready</string>
+    <string name="step_buzz">Buzz confirmed</string>
+    <string name="step_handback">Returned connection to Google Health</string>
     <string name="step_seconds">%1$s s</string>
-    <string name="step_waiting">Not reached</string>
-    <string name="steps_empty">No buzz yet. Each step of the last buzz is listed here with how long it took, whether it was a test, a call or a notification.</string>
+    <string name="step_waiting">Pending</string>
+    <string name="steps_empty">No buzzes yet. Step-by-step timings from your most recent test, call, or notification buzz will appear here.</string>
 
     <!-- Errors -->
-    <string name="error_bluetooth_off">Bluetooth is off.</string>
-    <string name="error_no_permission">Air Alerts isn\'t allowed to use Nearby devices.</string>
+    <string name="error_bluetooth_off">Bluetooth is turned off.</string>
+    <string name="error_no_permission">Nearby devices permission is required.</string>
     <string name="error_not_paired">No Fitbit Air is paired with this phone.</string>
-    <string name="error_out_of_reach">Your Fitbit Air couldn\'t be reached. It may be out of range or switched off.</string>
-    <string name="error_no_answer">Your Fitbit Air connected but didn\'t answer.</string>
-    <string name="error_secure">Your Fitbit Air didn\'t accept the secure connection. Google Health may have been using it at that moment. Trying again usually works.</string>
-    <string name="error_rejected">Your Fitbit Air refused the buzz.</string>
-    <string name="error_unexpected">Something unexpected went wrong (%1$s).</string>
+    <string name="error_out_of_reach">Couldn\'t reach your Fitbit Air. Check that it\'s nearby and powered on.</string>
+    <string name="error_no_answer">Connected to your Fitbit Air, but it didn\'t respond.</string>
+    <string name="error_secure">Secure connection failed. Google Health may be using your Fitbit Air right now — try again in a moment.</string>
+    <string name="error_rejected">Your Fitbit Air rejected the buzz command.</string>
+    <string name="error_unexpected">Unexpected error (%1$s).</string>
 
     <!-- Home pages -->
     <string name="home_tab_calls">Calls</string>
@@ -79,32 +79,32 @@
 
     <!-- Calls page -->
     <string name="calls_hero_title">Buzz for calls</string>
-    <string name="calls_off_hint">Calls don\'t buzz your Fitbit Air while this is off. Your rules are kept.</string>
+    <string name="calls_off_hint">Call buzzes are paused while this is off. Your rules are saved.</string>
     <string name="calls_fav_title">Favourite contacts</string>
-    <string name="calls_fav_desc">Calls from contacts you\'ve starred always buzz.</string>
+    <string name="calls_fav_desc">Always buzz for calls from starred contacts.</string>
     <string name="calls_contacts_title">All other contacts</string>
-    <string name="calls_contacts_desc">Calls from everyone else saved in Contacts.</string>
+    <string name="calls_contacts_desc">Calls from anyone else saved in Contacts.</string>
     <string name="calls_unknown_title">Unknown numbers</string>
-    <string name="calls_unknown_desc">Calls from numbers that aren\'t saved in Contacts.</string>
+    <string name="calls_unknown_desc">Calls from numbers not saved in Contacts.</string>
     <string name="calls_rules_header">Caller rules (%1$d)</string>
-    <string name="calls_no_rules">No caller rules yet. Add one to make a contact always buzz or always stay quiet.</string>
+    <string name="calls_no_rules">No caller rules yet. Add a contact to always buzz or stay quiet for their calls.</string>
     <string name="calls_add_btn">Add caller</string>
 
     <!-- Notifications page -->
     <string name="notifs_hero_title">Buzz for notifications</string>
-    <string name="notifs_off_hint">Notifications don\'t buzz your Fitbit Air while this is off. Your rules are kept.</string>
+    <string name="notifs_off_hint">Notification buzzes are paused while this is off. Your rules are saved.</string>
     <string name="notifs_fav_title">Favourite contacts</string>
-    <string name="notifs_fav_desc">Notifications from contacts you\'ve starred always buzz, whatever the app.</string>
+    <string name="notifs_fav_desc">Always buzz for notifications from starred contacts, in any app.</string>
     <string name="notifs_others_title">All other notifications</string>
-    <string name="notifs_others_desc">Anything your rules don\'t cover.</string>
+    <string name="notifs_others_desc">Notifications not matched by another rule.</string>
     <string name="notifs_contact_rules_header">Contact rules (%1$d)</string>
-    <string name="notifs_no_contact_rules">No contact rules yet. Add one to make a contact\'s messages always buzz or always stay quiet, in any app.</string>
+    <string name="notifs_no_contact_rules">No contact rules yet. Add a contact to always buzz or stay quiet for their messages in any app.</string>
     <string name="notifs_add_contact_btn">Add contact</string>
     <string name="notifs_app_rules_header">App rules (%1$d)</string>
-    <string name="notifs_no_app_rules">No app rules yet. Add one to make an app always buzz or always stay quiet.</string>
+    <string name="notifs_no_app_rules">No app rules yet. Add an app to always buzz or stay quiet for its notifications.</string>
     <string name="notifs_add_app_btn">Add app</string>
     <string name="notifs_text_rules_header">Text rules (%1$d)</string>
-    <string name="notifs_no_text_rules">No text rules yet. Add one to make notifications with certain words always buzz or always stay quiet.</string>
+    <string name="notifs_no_text_rules">No text rules yet. Add keywords to always buzz or stay quiet for matching notifications.</string>
     <string name="notifs_add_text_rule_btn">Add text</string>
 
     <!-- Settings -->
@@ -114,33 +114,33 @@
     <string name="pattern_single">Quick</string>
     <string name="pattern_double">Repeat</string>
     <string name="pattern_long">Long</string>
-    <string name="pattern_desc_single">One quick buzz: two short taps close together.</string>
-    <string name="pattern_desc_double">The quick buzz twice, with a short pause between.</string>
-    <string name="pattern_desc_long">A longer buzz: one long pulse, then a short one.</string>
-    <string name="settings_pattern_try">Try this buzz</string>
+    <string name="pattern_desc_single">Two crisp, rapid taps.</string>
+    <string name="pattern_desc_double">Two quick buzzes with a brief pause between them.</string>
+    <string name="pattern_desc_long">A sustained pulse followed by a short tap.</string>
+    <string name="settings_pattern_try">Try pattern</string>
     <string name="settings_ring_title">While a call rings</string>
-    <string name="ring_gap_fast">1 s</string>
-    <string name="ring_gap_medium">1.5 s</string>
-    <string name="ring_gap_slow">2 s</string>
-    <string name="ring_gap_desc_fast">Buzzes every second until the call is answered or stops ringing.</string>
-    <string name="ring_gap_desc_medium">Buzzes every 1.5 seconds until the call is answered or stops ringing.</string>
-    <string name="ring_gap_desc_slow">Buzzes every 2 seconds until the call is answered or stops ringing.</string>
+    <string name="ring_gap_fast">1&#160;s</string>
+    <string name="ring_gap_medium">1.5&#160;s</string>
+    <string name="ring_gap_slow">2&#160;s</string>
+    <string name="ring_gap_desc_fast">Repeats every second while a call is ringing.</string>
+    <string name="ring_gap_desc_medium">Repeats every 1.5 seconds while a call is ringing.</string>
+    <string name="ring_gap_desc_slow">Repeats every 2 seconds while a call is ringing.</string>
     <string name="cooldown_title">Wait between buzzes</string>
     <string name="cooldown_off">Off</string>
     <string name="cooldown_one_minute">1 min</string>
     <string name="cooldown_five_minutes">5 min</string>
     <string name="cooldown_fifteen_minutes">15 min</string>
-    <string name="cooldown_desc_off">Buzzes for every notification. Pick a time and the same chat won\'t buzz again until it has passed. Each chat has its own wait, and apps that aren\'t chats have one for the whole app.</string>
-    <string name="cooldown_desc_one_minute">After a buzz, the same chat won\'t buzz again for 1 minute. Each chat has its own wait, and apps that aren\'t chats have one for the whole app. Calls always buzz.</string>
-    <string name="cooldown_desc_five_minutes">After a buzz, the same chat won\'t buzz again for 5 minutes. Each chat has its own wait, and apps that aren\'t chats have one for the whole app. Calls always buzz.</string>
-    <string name="cooldown_desc_fifteen_minutes">After a buzz, the same chat won\'t buzz again for 15 minutes. Each chat has its own wait, and apps that aren\'t chats have one for the whole app. Calls always buzz.</string>
-    <string name="conditions_defaults_desc">These apply to every rule. Each rule can override them in its own settings.</string>
+    <string name="cooldown_desc_off">Buzz for every notification. Choose a cooldown to limit repeat buzzes per chat, or per app for non-chat notifications.</string>
+    <string name="cooldown_desc_one_minute">At most one buzz per minute for each chat, or per app for non-chat notifications. Calls always buzz.</string>
+    <string name="cooldown_desc_five_minutes">At most one buzz every 5 minutes for each chat, or per app for non-chat notifications. Calls always buzz.</string>
+    <string name="cooldown_desc_fifteen_minutes">At most one buzz every 15 minutes for each chat, or per app for non-chat notifications. Calls always buzz.</string>
+    <string name="conditions_defaults_desc">Default behaviour for all rules. Tap any rule on Home to customise its overrides.</string>
     <string name="conditions_dnd_title">Do Not Disturb</string>
-    <string name="conditions_dnd_desc">Anything Do Not Disturb silences on your phone doesn\'t buzz your Fitbit Air.</string>
+    <string name="conditions_dnd_desc">Skip notifications and calls silenced by Do Not Disturb.</string>
     <string name="conditions_in_use_title">Phone in use</string>
-    <string name="conditions_in_use_desc">Nothing buzzes while your phone is unlocked with the screen on.</string>
+    <string name="conditions_in_use_desc">Don\'t buzz while your phone is unlocked with the screen on.</string>
     <string name="conditions_quiet_hours_title">Quiet hours</string>
-    <string name="conditions_quiet_hours_desc">Nothing buzzes between the times you set.</string>
+    <string name="conditions_quiet_hours_desc">Pause buzzes automatically during your scheduled hours.</string>
     <string name="conditions_quiet_hours_every_day">Every day</string>
     <string name="conditions_quiet_hours_weekends_differ">Weekends differ</string>
     <string name="conditions_quiet_hours_custom">Custom</string>
@@ -151,7 +151,7 @@
     <string name="conditions_quiet_hours_button">%1$s %2$s</string>
     <string name="conditions_quiet_hours_range">%1$s – %2$s</string>
     <string name="conditions_quiet_hours_day_off">No quiet hours</string>
-    <string name="conditions_quiet_hours_overnight">Overnight times belong to the day they start on. Friday\'s run into Saturday morning.</string>
+    <string name="conditions_quiet_hours_overnight">Overnight schedules follow the day they start on (for example, Friday night runs into Saturday morning).</string>
     <string name="conditions_quiet_hours_dialog_title">%1$s · %2$s</string>
     <string name="time_picker_switch_to_input">Switch to text input</string>
     <string name="time_picker_switch_to_clock">Switch to clock</string>
@@ -164,42 +164,42 @@
     <string name="editor_mode_default">Default</string>
     <string name="editor_mode_always">Always buzz</string>
     <string name="editor_mode_skip">Stay quiet</string>
-    <string name="editor_dnd_desc_default">Follows the Do Not Disturb setting on the Settings tab.</string>
-    <string name="editor_dnd_desc_always">Buzzes even while Do Not Disturb is on.</string>
-    <string name="editor_dnd_desc_skip">Stays quiet whenever Do Not Disturb is on, even if the Settings tab allows it.</string>
-    <string name="editor_in_use_desc_default">Follows the Phone in use setting on the Settings tab.</string>
-    <string name="editor_in_use_desc_always">Buzzes even while your phone is in use.</string>
-    <string name="editor_in_use_desc_skip">Stays quiet while your phone is in use, even if this is off on the Settings tab.</string>
-    <string name="editor_quiet_desc_default">Follows quiet hours on the Settings tab.</string>
+    <string name="editor_dnd_desc_default">Uses your default Do Not Disturb setting.</string>
+    <string name="editor_dnd_desc_always">Buzzes even when Do Not Disturb is active.</string>
+    <string name="editor_dnd_desc_skip">Stays quiet whenever Do Not Disturb is active, overriding your default setting.</string>
+    <string name="editor_in_use_desc_default">Uses your default Phone in use setting.</string>
+    <string name="editor_in_use_desc_always">Buzzes even while your phone is unlocked.</string>
+    <string name="editor_in_use_desc_skip">Stays quiet while your phone is unlocked, overriding your default setting.</string>
+    <string name="editor_quiet_desc_default">Uses your default quiet hours schedule.</string>
     <string name="editor_quiet_desc_always">Buzzes even during quiet hours.</string>
-    <string name="editor_quiet_desc_skip">Stays quiet between the times below, even if quiet hours are off on the Settings tab.</string>
+    <string name="editor_quiet_desc_skip">Stays quiet during the hours below, even if global quiet hours are off.</string>
     <string name="editor_pattern_title">Buzz pattern</string>
-    <string name="editor_pattern_desc_default">Follows the buzz pattern on the Settings tab.</string>
-    <string name="editor_cooldown_desc_default">Follows the wait between buzzes on the Settings tab.</string>
+    <string name="editor_pattern_desc_default">Uses your default buzz pattern.</string>
+    <string name="editor_cooldown_desc_default">Uses your default wait between buzzes.</string>
     <string name="text_rule_new_title">New text rule</string>
-    <string name="text_rule_field_title">Look in</string>
+    <string name="text_rule_field_title">Search in</string>
     <string name="text_rule_field_title_option">Title</string>
     <string name="text_rule_field_message_option">Message</string>
     <string name="text_rule_field_any_option">Either</string>
-    <string name="text_rule_field_title_desc">The notification\'s bold first line, usually the sender or subject.</string>
-    <string name="text_rule_field_message_desc">The text under the title, including the expanded message.</string>
-    <string name="text_rule_field_any_desc">The title or the message. A match in either one is enough.</string>
-    <string name="text_rule_type_title">Match when it</string>
+    <string name="text_rule_field_title_desc">The notification\'s heading, usually the sender or subject.</string>
+    <string name="text_rule_field_message_desc">The notification body, including expanded text.</string>
+    <string name="text_rule_field_any_desc">Matches if found in either the title or message.</string>
+    <string name="text_rule_type_title">Match type</string>
     <string name="text_rule_type_contains">Contains</string>
     <string name="text_rule_type_equals">Is exactly</string>
-    <string name="text_rule_type_contains_desc">Matches when any of your words appears anywhere in it.</string>
-    <string name="text_rule_type_equals_desc">Matches only when it\'s one of your words and nothing else.</string>
-    <string name="text_rule_text_label">Text</string>
-    <string name="text_rule_text_supporting">Separate words with commas. Any one is enough, in capitals or not. Text rules are checked before your other rules.</string>
+    <string name="text_rule_type_contains_desc">Matches if any keyword appears anywhere in the text.</string>
+    <string name="text_rule_type_equals_desc">Matches only when the text is an exact match for a keyword.</string>
+    <string name="text_rule_text_label">Keywords</string>
+    <string name="text_rule_text_supporting">Separate multiple keywords with commas (case-insensitive). Text rules take priority over other rules.</string>
     <string name="text_rule_app_title">App</string>
     <string name="text_rule_any_app">Any app</string>
     <string name="text_rule_any_app_cd">Match any app</string>
     <string name="text_rule_summary_title_contains">Title contains “%1$s”</string>
-    <string name="text_rule_summary_title_equals">Title is exactly “%1$s”</string>
+    <string name="text_rule_summary_title_equals">Title equals “%1$s”</string>
     <string name="text_rule_summary_message_contains">Message contains “%1$s”</string>
-    <string name="text_rule_summary_message_equals">Message is exactly “%1$s”</string>
+    <string name="text_rule_summary_message_equals">Message equals “%1$s”</string>
     <string name="text_rule_summary_any_contains">Title or message contains “%1$s”</string>
-    <string name="text_rule_summary_any_equals">Title or message is exactly “%1$s”</string>
+    <string name="text_rule_summary_any_equals">Title or message equals “%1$s”</string>
     <string name="text_rule_summary_in_app">%1$s · %2$s</string>
     <string name="chip_pattern_single">Quick buzz</string>
     <string name="chip_pattern_double">Repeat buzz</string>
@@ -223,41 +223,41 @@
 
     <!-- Activity -->
     <string name="activity_header">Activity</string>
-    <string name="activity_empty">No buzzes yet. Buzzes and misses are listed here.</string>
+    <string name="activity_empty">No activity yet. Recent buzzes and missed alerts will appear here.</string>
     <string name="activity_test">Test buzz</string>
     <string name="activity_call">%1$s call</string>
-    <string name="activity_buzzed">Buzzed after %1$s s</string>
-    <string name="activity_missed">Missed. %1$s</string>
+    <string name="activity_buzzed">Buzzed in %1$s s</string>
+    <string name="activity_missed">Missed · %1$s</string>
 
     <!-- Problem card: Bluetooth off -->
     <string name="bluetooth_off_title">Bluetooth</string>
     <string name="bluetooth_off_status">Off</string>
-    <string name="bluetooth_off_desc">Air Alerts reaches your Fitbit Air over Bluetooth. Nothing can buzz while it\'s off.</string>
+    <string name="bluetooth_off_desc">Air Alerts connects to your Fitbit Air over Bluetooth. Turn it on to receive buzzes.</string>
     <string name="bluetooth_off_btn">Turn on Bluetooth</string>
 
     <!-- Problem card: Nearby devices permission -->
     <string name="nearby_title">Nearby devices</string>
     <string name="nearby_status">Not allowed</string>
-    <string name="nearby_desc">Air Alerts needs Android\'s Nearby devices permission to reach your Fitbit Air.</string>
+    <string name="nearby_desc">Required so Air Alerts can connect to your Fitbit Air.</string>
     <string name="nearby_btn">Allow</string>
     <string name="nearby_settings_btn">Open settings</string>
 
     <!-- Problem card: no Fitbit Air paired -->
     <string name="not_paired_title">No Fitbit Air found</string>
     <string name="not_paired_status">Not paired</string>
-    <string name="not_paired_desc">No Fitbit Air is paired with this phone. Pair yours in Google Health, then come back here.</string>
+    <string name="not_paired_desc">Pair your Fitbit Air in Google Health first, then return here.</string>
     <string name="not_paired_btn">Open Google Health</string>
 
     <!-- Problem card: notification access -->
     <string name="access_title">Notification access</string>
     <string name="access_status">Not allowed</string>
-    <string name="access_desc">Air Alerts needs notification access to see calls and notifications as they arrive.</string>
+    <string name="access_desc">Required so Air Alerts can detect incoming calls and notifications.</string>
     <string name="access_btn">Allow access</string>
 
     <!-- Problem card: Contacts permission -->
     <string name="contacts_title">Contacts</string>
     <string name="contacts_status">Not allowed</string>
-    <string name="contacts_desc">Air Alerts needs Android\'s Contacts permission to tell your favourites and saved contacts apart.</string>
+    <string name="contacts_desc">Required to identify starred favourites and saved contacts.</string>
     <string name="contacts_btn">Allow</string>
 
     <!-- Onboarding -->
@@ -265,44 +265,44 @@
     <string name="btn_next">Next</string>
     <string name="onboarding_done">Finish</string>
     <string name="onboarding_title">Welcome to Air Alerts</string>
-    <string name="onboarding_subtitle">Your Fitbit Air buzzes when your phone rings or a notification arrives.</string>
+    <string name="onboarding_subtitle">Get gentle buzzes on your Fitbit Air for incoming calls and notifications.</string>
     <string name="feature_calls_title">Calls</string>
-    <string name="feature_calls_desc">Keeps buzzing while a call rings, in any calling app.</string>
+    <string name="feature_calls_desc">Buzzes repeatedly while a call rings, across any calling app.</string>
     <string name="feature_notifs_title">Notifications</string>
-    <string name="feature_notifs_desc">One buzz for each notification.</string>
+    <string name="feature_notifs_desc">Customisable buzzes for the notifications that matter.</string>
     <string name="feature_rules_title">Rules</string>
-    <string name="feature_rules_desc">Choose which callers, contacts, favourites and apps buzz or stay quiet.</string>
+    <string name="feature_rules_desc">Choose exactly which callers, contacts, apps, and keywords buzz or stay quiet.</string>
     <string name="onboarding_band_title">Your Fitbit Air</string>
-    <string name="onboarding_band_body">Air Alerts reaches the Fitbit Air that Google Health has already paired with this phone. Check these three things first.</string>
-    <string name="onboarding_band_skip_hint">You can carry on, but nothing buzzes until these are sorted. The Home tab shows what\'s still needed.</string>
+    <string name="onboarding_band_body">Air Alerts uses the Fitbit Air already paired with Google Health. Let\'s check these three essentials first.</string>
+    <string name="onboarding_band_skip_hint">You can continue now and finish these later from the Home tab. Buzzes won\'t work until they\'re ready.</string>
     <string name="nearby_status_ok">Allowed</string>
-    <string name="nearby_desc_ok">Air Alerts can reach your Fitbit Air.</string>
+    <string name="nearby_desc_ok">Air Alerts can connect to your Fitbit Air.</string>
     <string name="bluetooth_on_status">On</string>
-    <string name="bluetooth_on_desc">Air Alerts reaches your Fitbit Air over Bluetooth.</string>
+    <string name="bluetooth_on_desc">Ready to connect to your Fitbit Air.</string>
     <string name="paired_status">Paired</string>
-    <string name="paired_desc">Your Fitbit Air is paired with this phone.</string>
+    <string name="paired_desc">Your Fitbit Air is paired and ready.</string>
     <string name="paired_unknown_status">Can\'t check yet</string>
-    <string name="paired_unknown_desc">Air Alerts can check for your Fitbit Air once you allow Nearby devices.</string>
+    <string name="paired_unknown_desc">Allow Nearby devices to check if your Fitbit Air is paired.</string>
     <string name="onboarding_perms_title">Permissions</string>
-    <string name="onboarding_perms_body">Air Alerts needs notification access to work. Contacts is optional.</string>
+    <string name="onboarding_perms_body">Notification access is required. Contacts access is optional.</string>
     <string name="access_status_ok">Allowed</string>
-    <string name="access_desc_ok">Air Alerts can see calls and notifications as they arrive.</string>
+    <string name="access_desc_ok">Air Alerts can see incoming calls and notifications.</string>
     <string name="contacts_status_ok">Allowed</string>
-    <string name="contacts_desc_ok">Air Alerts can tell your favourites and saved contacts apart.</string>
+    <string name="contacts_desc_ok">Air Alerts can identify starred favourites and saved contacts.</string>
     <string name="contacts_optional_status">Optional</string>
-    <string name="contacts_optional_desc">Only needed for rules about favourites, and to tell saved contacts from unknown numbers. You can allow it later.</string>
-    <string name="onboarding_test_title">Try a buzz</string>
-    <string name="onboarding_test_body">Send a test buzz to check everything works.</string>
-    <string name="test_success_title">Your Fitbit Air buzzed</string>
-    <string name="test_success_desc">Everything\'s working, so you\'re ready to finish.</string>
+    <string name="contacts_optional_desc">Only needed for favourite contact rules and separating saved contacts from unknown numbers. You can enable this later.</string>
+    <string name="onboarding_test_title">Test your Fitbit Air</string>
+    <string name="onboarding_test_body">Send a quick test buzz to confirm everything is connected.</string>
+    <string name="test_success_title">Your Fitbit Air buzzed!</string>
+    <string name="test_success_desc">Everything is set up and ready to go.</string>
 
     <!-- Other -->
-    <string name="unofficial_note">Air Alerts isn\'t made by Google or Fitbit. A Fitbit Air update could stop it working.</string>
+    <string name="unofficial_note">Air Alerts is an independent app and isn\'t affiliated with Google or Fitbit. Future Fitbit Air firmware updates could affect compatibility.</string>
     <string name="listener_label">Air Alerts</string>
 
     <!-- Free trial and unlock -->
     <string name="license_title_trial">Free trial</string>
-    <string name="license_title_expired">Free trial over</string>
+    <string name="license_title_expired">Free trial ended</string>
     <string name="license_title_unlocked">Full version</string>
     <string name="license_status_expired">Locked</string>
     <string name="license_status_unlocked">Unlocked</string>
@@ -310,16 +310,16 @@
         <item quantity="one">%1$d day left</item>
         <item quantity="other">%1$d days left</item>
     </plurals>
-    <string name="license_desc_trial">Everything is free while the trial runs. After that, a one-off payment keeps your Fitbit Air buzzing for good. No subscription, no ads.</string>
-    <string name="license_desc_trial_price">Everything is free while the trial runs. After that, a one-off payment of %1$s keeps your Fitbit Air buzzing for good. No subscription, no ads.</string>
-    <string name="license_desc_expired">Calls, notifications and Test buzz have stopped buzzing your Fitbit Air. Your rules and settings are kept. Unlock once to start buzzes again.</string>
-    <string name="license_desc_unlocked">Thanks for buying Air Alerts. It\'s unlocked for good, with nothing more to pay.</string>
+    <string name="license_desc_trial">Enjoy full access during your free trial. After that, a one-off purchase unlocks Air Alerts permanently — no subscription, no ads.</string>
+    <string name="license_desc_trial_price">Enjoy full access during your free trial. After that, a one-off purchase of %1$s unlocks Air Alerts permanently — no subscription, no ads.</string>
+    <string name="license_desc_expired">Your free trial has ended, so buzzes are paused. Your rules and settings are safely kept — unlock once to resume buzzing.</string>
+    <string name="license_desc_unlocked">Thank you for supporting Air Alerts. Full access is unlocked permanently with nothing more to pay.</string>
     <string name="license_btn_buy">Unlock</string>
     <string name="license_btn_buy_price">Unlock for %1$s</string>
-    <string name="license_unavailable">Google Play couldn\'t be reached. Try again in a moment.</string>
+    <string name="license_unavailable">Couldn\'t reach Google Play right now. Please try again in a moment.</string>
     <string name="onboarding_trial_title">Free trial</string>
     <plurals name="onboarding_trial_desc">
-        <item quantity="one">Everything works free for %1$d day. After that, a one-off payment through Google Play keeps your Fitbit Air buzzing. No subscription, no ads.</item>
-        <item quantity="other">Everything works free for %1$d days. After that, a one-off payment through Google Play keeps your Fitbit Air buzzing. No subscription, no ads.</item>
+        <item quantity="one">Enjoy full access free for %1$d day. After that, a one-off Google Play purchase keeps your Fitbit Air buzzing — no subscription, no ads.</item>
+        <item quantity="other">Enjoy full access free for %1$d days. After that, a one-off Google Play purchase keeps your Fitbit Air buzzing — no subscription, no ads.</item>
     </plurals>
 </resources>
