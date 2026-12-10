@@ -237,8 +237,25 @@ class AlertStore(private val context: Context) {
         if (millis > 0) it[PAUSED_UNTIL] = millis else it.remove(PAUSED_UNTIL)
     }
 
-    suspend fun setRowConditions(row: DefaultRow, conditions: RuleConditions) =
-        context.dataStore.edit { it[stringPreferencesKey(row.key)] = conditions.toJson().toString() }
+    suspend fun updateRowConditions(row: DefaultRow, change: (RuleConditions) -> RuleConditions) =
+        context.dataStore.edit { p ->
+            val key = stringPreferencesKey(row.key)
+            p[key] = change(RuleConditions.fromJson(p[key])).toJson().toString()
+        }
+
+    suspend fun updateCallerConditions(id: String, change: (RuleConditions) -> RuleConditions) =
+        editContacts(CALLER_RULES) { rules -> rules.map { if (it.id == id) it.copy(conditions = change(it.conditions)) else it } }
+
+    suspend fun updateSenderConditions(id: String, change: (RuleConditions) -> RuleConditions) =
+        editContacts(SENDER_RULES) { rules -> rules.map { if (it.id == id) it.copy(conditions = change(it.conditions)) else it } }
+
+    suspend fun updateAppConditions(packageName: String, change: (RuleConditions) -> RuleConditions) =
+        context.dataStore.edit { p ->
+            val updated = RuleJson.decodeApps(p[APP_RULES]).map {
+                if (it.packageName == packageName) it.copy(conditions = change(it.conditions)) else it
+            }
+            p[APP_RULES] = RuleJson.encodeApps(updated)
+        }
 
     private suspend fun editSchedule(change: (QuietHoursSchedule) -> QuietHoursSchedule) = context.dataStore.edit { p ->
         p[QUIET_SCHEDULE] = change(QuietHoursSchedule.fromJson(p[QUIET_SCHEDULE])).toJson().toString()

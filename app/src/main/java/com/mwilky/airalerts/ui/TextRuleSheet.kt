@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -39,7 +38,8 @@ import org.json.JSONObject
 
 /**
  * A text rule's words, where to look and which app, above the usual conditions. Saved as it
- * changes once it has a word; closing it with none removes the rule (a new one is never saved).
+ * changes once it has a word. Closing an existing rule with blank text reverts to its last saved
+ * words (delete stays on long-press); closing a newly created draft with blank text discards it.
  */
 @Composable
 fun TextRuleSheet(
@@ -49,19 +49,24 @@ fun TextRuleSheet(
     onDelete: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val isNew = rememberSaveable(rule.id) { rule.match.terms.isEmpty() }
+    var savedOnce by rememberSaveable(rule.id) { mutableStateOf(false) }
     // The edit in progress, kept through rotation and process death while it has no words to save.
     var draft by rememberSaveable(rule.id, stateSaver = TextRuleSaver) { mutableStateOf(rule) }
     fun update(changed: TextRule) {
         draft = changed
-        if (changed.match.terms.isNotEmpty()) onSave(changed)
+        if (changed.match.terms.isNotEmpty()) {
+            savedOnce = true
+            onSave(changed)
+        }
     }
     RuleConditionsSheet(
         title = if (draft.match.terms.isEmpty()) stringResource(R.string.text_rule_new_title) else textRuleTitle(draft.match),
         conditions = draft.conditions,
         defaultWindow = defaultWindow,
-        onChange = { update(draft.copy(conditions = it)) },
+        onUpdate = { change -> update(draft.copy(conditions = change(draft.conditions))) },
         onDismiss = {
-            if (draft.match.terms.isEmpty()) onDelete(draft.id)
+            if (isNew && savedOnce && draft.match.terms.isEmpty()) onDelete(draft.id)
             onDismiss()
         },
         showCooldown = true,
@@ -72,7 +77,7 @@ fun TextRuleSheet(
 /** Where to look, how to compare, the words and which app: the match half of a text rule. */
 @Composable
 private fun TextMatchControls(match: TextMatch, onMatchChange: (TextMatch) -> Unit) {
-    var pickingApp by remember { mutableStateOf(false) }
+    var pickingApp by rememberSaveable { mutableStateOf(false) }
     ChoiceGroup(
         title = stringResource(R.string.text_rule_field_title),
         description = stringResource(

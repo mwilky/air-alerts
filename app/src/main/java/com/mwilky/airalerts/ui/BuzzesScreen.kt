@@ -5,27 +5,13 @@ package com.mwilky.airalerts.ui
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -44,7 +30,7 @@ import com.mwilky.airalerts.band.StepState
 import java.util.Date
 import java.util.Locale
 
-/** The second page: Test buzz, the steps of the last buzz, and recent activity. */
+/** The third tab: Test buzz, the steps of the last buzz, and recent activity. */
 @Composable
 fun BuzzesScreen(viewModel: HomeViewModel = viewModel()) {
     val state by viewModel.buzzesState.collectAsStateWithLifecycle()
@@ -56,34 +42,113 @@ fun BuzzesScreen(viewModel: HomeViewModel = viewModel()) {
 
 @Composable
 fun BuzzesContent(state: BuzzesUiState, onTestBuzz: () -> Unit) {
-    PageScaffold(title = stringResource(R.string.nav_activity)) {
-        TestBuzzCard(
-            busy = state.busy,
-            ready = state.environment.canBuzz && state.entitled,
-            lastRun = state.lastRun,
-            onTestBuzz = onTestBuzz
-        )
+    val context = LocalContext.current
+    val activityKeys = remember(state.activity) { activityItemKeys(state.activity) }
 
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            RuleGroupHeader(stringResource(R.string.steps_header))
-            StepList(state.lastRun)
+    LazyPageScaffold(title = stringResource(R.string.nav_activity)) {
+        item(key = "test_card") {
+            TestBuzzCard(
+                busy = state.busy,
+                ready = state.environment.canBuzz && state.entitled,
+                lastRun = state.lastRun,
+                onTestBuzz = onTestBuzz
+            )
+            Spacer(Modifier.height(16.dp))
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item(key = "steps_section") {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                RuleGroupHeader(stringResource(R.string.steps_header))
+                StepList(state.lastRun)
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+
+        item(key = "activity_header") {
             RuleGroupHeader(stringResource(R.string.activity_header))
-            ActivityList(state.activity)
+            Spacer(Modifier.height(16.dp))
         }
 
-        Text(
-            text = stringResource(R.string.unofficial_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        )
+        if (state.activity.isEmpty()) {
+            item(key = "activity_empty") {
+                EmptyRuleHint(stringResource(R.string.activity_empty), Icons.Rounded.History)
+                Spacer(Modifier.height(16.dp))
+            }
+        } else {
+            itemsIndexed(
+                items = state.activity,
+                key = { index, _ -> activityKeys[index] }
+            ) { index, entry ->
+                val tint = if (entry.buzzed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                SegmentedListItem(
+                    modifier = Modifier.padding(
+                        bottom = if (index == state.activity.lastIndex) 16.dp else ListItemDefaults.SegmentedGap
+                    ),
+                    shapes = ListItemDefaults.segmentedShapes(index = index, count = state.activity.size),
+                    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    verticalAlignment = Alignment.CenterVertically,
+                    leadingContent = {
+                        Icon(
+                            when (entry.kind) {
+                                AlertKind.TEST -> Icons.Rounded.Vibration
+                                AlertKind.CALL -> Icons.Rounded.Call
+                                AlertKind.NOTIFICATION -> Icons.Rounded.Notifications
+                            },
+                            contentDescription = null,
+                            tint = tint
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            if (entry.buzzed) {
+                                stringResource(R.string.activity_buzzed, seconds(entry.tookMillis!!))
+                            } else {
+                                stringResource(R.string.activity_missed, errorText(entry.error, entry.detail))
+                            }
+                        )
+                    },
+                    trailingContent = { Text(clockTime(context, entry.atMillis)) }
+                ) {
+                    Text(
+                        when (entry.kind) {
+                            AlertKind.TEST -> stringResource(R.string.activity_test)
+                            AlertKind.CALL -> stringResource(R.string.activity_call, entry.appName.orEmpty())
+                            AlertKind.NOTIFICATION -> entry.appName.orEmpty()
+                        }
+                    )
+                }
+            }
+        }
+
+        item(key = "unofficial_note") {
+            Text(
+                text = stringResource(R.string.unofficial_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            )
+        }
     }
+}
+
+/**
+ * Stable, unique LazyColumn keys for newest-first activity entries. Ties on the same timestamp are
+ * numbered from the oldest entry up so prepending newer buzzes never shifts older keys.
+ */
+internal fun activityItemKeys(entries: List<ActivityEntry>): List<String> {
+    val seen = HashMap<String, Int>(entries.size)
+    val keys = arrayOfNulls<String>(entries.size)
+    for (i in entries.lastIndex downTo 0) {
+        val e = entries[i]
+        val base = "${e.atMillis}-${e.kind.ordinal}-${e.appName.orEmpty()}"
+        val n = (seen[base] ?: 0) + 1
+        seen[base] = n
+        keys[i] = if (n == 1) base else "$base#$n"
+    }
+    return keys.requireNoNulls().asList()
 }
 
 /** Test buzz in a card, with how the last buzz went, or why it's off when something on Home is stopping buzzes. */
@@ -175,114 +240,6 @@ private val BuzzStep.titleRes
         BuzzStep.BUZZ -> R.string.step_buzz
         BuzzStep.HANDBACK -> R.string.step_handback
     }
-
-@Composable
-private fun ActivityList(entries: List<ActivityEntry>) {
-    val context = LocalContext.current
-    if (entries.isEmpty()) {
-        EmptyRuleHint(stringResource(R.string.activity_empty), Icons.Rounded.History)
-        return
-    }
-    // Its own scrolling box, so 30 buzzes don't make the whole page a long scroll. Capped rather than
-    // filling the screen, as the card and steps above leave too little room on a phone; a part-cut row
-    // at the bottom shows there's more. Clipped to a single item's shape so rows scroll under its corners.
-    // Once it overflows it gets a slim scroll thumb, so it reads as a box that scrolls.
-    val listState = rememberLazyListState()
-    val scrollable = listState.canScrollForward || listState.canScrollBackward
-    val shape = ListItemDefaults.segmentedShapes(index = 0, count = 1).shape
-    val thumb = MaterialTheme.colorScheme.onSurfaceVariant
-    LazyColumn(
-        state = listState,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = ActivityListMaxHeight)
-            .nestedScroll(KeepFlingInside)
-            .clip(shape)
-            .drawWithContent {
-                drawContent()
-                if (scrollable) drawScrollThumb(listState, thumb)
-            },
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-    ) {
-        itemsIndexed(entries, key = { index, entry -> "$index-${entry.atMillis}" }) { index, entry ->
-            val tint = if (entry.buzzed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-            SegmentedListItem(
-                shapes = ListItemDefaults.segmentedShapes(index = index, count = entries.size),
-                colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                verticalAlignment = Alignment.CenterVertically,
-                leadingContent = {
-                    Icon(
-                        when (entry.kind) {
-                            AlertKind.TEST -> Icons.Rounded.Vibration
-                            AlertKind.CALL -> Icons.Rounded.Call
-                            AlertKind.NOTIFICATION -> Icons.Rounded.Notifications
-                        },
-                        contentDescription = null,
-                        tint = tint
-                    )
-                },
-                supportingContent = {
-                    Text(
-                        if (entry.buzzed) {
-                            stringResource(R.string.activity_buzzed, seconds(entry.tookMillis!!))
-                        } else {
-                            stringResource(R.string.activity_missed, errorText(entry.error, entry.detail))
-                        }
-                    )
-                },
-                trailingContent = { Text(clockTime(context, entry.atMillis)) }
-            ) {
-                Text(
-                    when (entry.kind) {
-                        AlertKind.TEST -> stringResource(R.string.activity_test)
-                        AlertKind.CALL -> stringResource(R.string.activity_call, entry.appName.orEmpty())
-                        AlertKind.NOTIFICATION -> entry.appName.orEmpty()
-                    }
-                )
-            }
-        }
-    }
-}
-
-/** About four and a half activity rows. */
-private val ActivityListMaxHeight = 340.dp
-
-/**
- * Keeps a fling's leftover momentum in the list once it reaches an end, so a fast flick doesn't
- * carry on into the page. A drag's leftover still passes up, so the page can be dragged from the list.
- */
-private object KeepFlingInside : NestedScrollConnection {
-    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
-        if (source == NestedScrollSource.SideEffect) available else Offset.Zero
-
-    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = available
-}
-
-/**
- * A slim scroll thumb down the list's right edge. Rows are near enough the same height that the
- * average visible row stands in for the rest when sizing and placing it.
- */
-private fun DrawScope.drawScrollThumb(state: LazyListState, color: Color) {
-    val info = state.layoutInfo
-    val visible = info.visibleItemsInfo
-    if (visible.isEmpty() || info.totalItemsCount == 0) return
-    val row = visible.sumOf { it.size }.toFloat() / visible.size + info.mainAxisItemSpacing
-    val content = row * info.totalItemsCount - info.mainAxisItemSpacing
-    val viewport = size.height
-    if (content <= viewport) return
-    val scrolled = state.firstVisibleItemIndex * row + state.firstVisibleItemScrollOffset
-    val width = 4.dp.toPx()
-    val inset = 6.dp.toPx()
-    val track = viewport - inset * 2
-    val height = (track * viewport / content).coerceAtLeast(32.dp.toPx())
-    val top = inset + (track - height) * (scrolled / (content - viewport)).coerceIn(0f, 1f)
-    drawRoundRect(
-        color = color.copy(alpha = 0.5f),
-        topLeft = Offset(size.width - inset - width, top),
-        size = Size(width, height),
-        cornerRadius = CornerRadius(width / 2)
-    )
-}
 
 @Composable
 internal fun errorText(error: BuzzError?, detail: String?): String = when (error) {

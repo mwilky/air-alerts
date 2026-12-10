@@ -153,8 +153,17 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         PauseTileService.refresh(app)
     }
 
-    fun setRowConditions(row: DefaultRow, conditions: RuleConditions) =
-        viewModelScope.launch { app.store.setRowConditions(row, conditions) }
+    fun updateRowConditions(row: DefaultRow, change: (RuleConditions) -> RuleConditions) =
+        viewModelScope.launch { app.store.updateRowConditions(row, change) }
+
+    fun updateCallerConditions(id: String, change: (RuleConditions) -> RuleConditions) =
+        viewModelScope.launch { app.store.updateCallerConditions(id, change) }
+
+    fun updateSenderConditions(id: String, change: (RuleConditions) -> RuleConditions) =
+        viewModelScope.launch { app.store.updateSenderConditions(id, change) }
+
+    fun updateAppConditions(packageName: String, change: (RuleConditions) -> RuleConditions) =
+        viewModelScope.launch { app.store.updateAppConditions(packageName, change) }
 
     fun deleteTextRule(id: String) = viewModelScope.launch { app.store.deleteTextRule(id) }
 

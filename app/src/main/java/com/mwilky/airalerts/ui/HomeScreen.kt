@@ -5,6 +5,8 @@ package com.mwilky.airalerts.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.BorderStroke
@@ -18,6 +20,7 @@ import androidx.compose.material.icons.automirrored.rounded.Launch
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +53,9 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -74,6 +79,29 @@ import com.mwilky.airalerts.band.BandBattery
 /** One page: a top bar and a scrolling column that stays phone-width on the Fold's inner screen. */
 @Composable
 internal fun PageScaffold(title: String, content: @Composable ColumnScope.() -> Unit) {
+    PageScaffoldFrame(title) {
+        ScrollingPage(topPadding = 16.dp, content = content)
+    }
+}
+
+/** Same frame as [PageScaffold], backed by a single top-level [LazyColumn] to avoid nested scrolls. */
+@Composable
+internal fun LazyPageScaffold(title: String, content: LazyListScope.() -> Unit) {
+    PageScaffoldFrame(title) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                modifier = Modifier
+                    .widthIn(max = 640.dp)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
+                content = content
+            )
+        }
+    }
+}
+
+@Composable
+private fun PageScaffoldFrame(title: String, content: @Composable ColumnScope.() -> Unit) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -87,9 +115,7 @@ internal fun PageScaffold(title: String, content: @Composable ColumnScope.() -> 
             )
         }
     ) { padding ->
-        PageSheet(Modifier.padding(padding)) {
-            ScrollingPage(topPadding = 16.dp, content = content)
-        }
+        PageSheet(Modifier.padding(padding), content = content)
     }
 }
 
@@ -129,21 +155,28 @@ internal fun ScrollingPage(
 @Composable
 fun HomeScreen(onBuy: () -> Unit = {}, viewModel: HomeViewModel = viewModel()) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val state by viewModel.homeState.collectAsStateWithLifecycle()
     val envSupport = rememberEnvironmentSupport(state.environment, viewModel::refreshEnvironment)
 
     // The system picker needs no Contacts permission. Which list it's for survives the trip.
-    var pickingFor by rememberSaveable { mutableStateOf<String?>(null) }
+    var pickingFor by rememberSaveable { mutableStateOf<ContactPickTarget?>(null) }
     val pickContact = rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
-        val target = pickingFor
+        val target = pickingFor ?: return@rememberLauncherForActivityResult
         pickingFor = null
-        val name = uri?.let { Contacts.pickedName(context, it) } ?: return@rememberLauncherForActivityResult
-        val rule = ContactRule(id = UUID.randomUUID().toString(), name = name)
-        viewModel.onHomeAction(if (target == PICK_CALLER) HomeAction.SaveCallerRule(rule) else HomeAction.SaveSenderRule(rule))
+        val pickedUri = uri ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            val name = withContext(Dispatchers.IO) { Contacts.pickedName(context, pickedUri) } ?: return@launch
+            val rule = ContactRule(id = UUID.randomUUID().toString(), name = name)
+            val action = when (target) {
+                ContactPickTarget.CALLER -> HomeAction.SaveCallerRule(rule)
+                ContactPickTarget.SENDER -> HomeAction.SaveSenderRule(rule)
+            }
+            viewModel.onHomeAction(action)
+        }
     }
     var pickingApp by rememberSaveable { mutableStateOf(false) }
-    // The rule or default row whose conditions sheet is open, as "kind:id" so it survives rotation.
-    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    var editing by rememberSaveable(stateSaver = EditTargetSaver) { mutableStateOf<EditTarget?>(null) }
 
     // Google Health has the band otherwise, so read the battery each time Home opens.
     LifecycleResumeEffect(envSupport.environment.canBuzz) {
@@ -157,21 +190,21 @@ fun HomeScreen(onBuy: () -> Unit = {}, viewModel: HomeViewModel = viewModel()) {
         onAction = { action ->
             when (action) {
                 HomeAction.AddCaller -> {
-                    pickingFor = PICK_CALLER
+                    pickingFor = ContactPickTarget.CALLER
                     pickContact.launch(null)
                 }
                 HomeAction.AddSender -> {
-                    pickingFor = PICK_SENDER
+                    pickingFor = ContactPickTarget.SENDER
                     pickContact.launch(null)
                 }
                 HomeAction.AddApp -> pickingApp = true
                 // Saved once it has a word; until then the sheet keeps it.
-                HomeAction.AddText -> editing = "text:${UUID.randomUUID()}"
-                is HomeAction.EditRow -> editing = "row:${action.row.name}"
-                is HomeAction.EditCaller -> editing = "caller:${action.rule.id}"
-                is HomeAction.EditSender -> editing = "sender:${action.rule.id}"
-                is HomeAction.EditApp -> editing = "app:${action.rule.packageName}"
-                is HomeAction.EditText -> editing = "text:${action.rule.id}"
+                HomeAction.AddText -> editing = EditTarget.Text(UUID.randomUUID().toString())
+                is HomeAction.EditRow -> editing = EditTarget.Row(action.row)
+                is HomeAction.EditCaller -> editing = EditTarget.Caller(action.rule.id)
+                is HomeAction.EditSender -> editing = EditTarget.Sender(action.rule.id)
+                is HomeAction.EditApp -> editing = EditTarget.App(action.rule.packageName)
+                is HomeAction.EditText -> editing = EditTarget.Text(action.rule.id)
                 is HomeAction.ToggleCallFavourites -> {
                     viewModel.onHomeAction(action)
                     if (action.on) envSupport.actions.onAllowContacts()
@@ -192,31 +225,28 @@ fun HomeScreen(onBuy: () -> Unit = {}, viewModel: HomeViewModel = viewModel()) {
 
     editing?.let { target ->
         val settings = state.settings
-        val (kind, id) = target.split(":", limit = 2)
         val defaultWindow = QuietWindow(settings.quietStart, settings.quietEnd)
         val close = { editing = null }
-        when (kind) {
-            "row" -> DefaultRow.entries.firstOrNull { it.name == id }?.let { row ->
-                RuleConditionsSheet(
-                    title = stringResource(row.titleRes),
-                    conditions = settings.conditionsOf(row),
-                    defaultWindow = defaultWindow,
-                    onChange = { viewModel.setRowConditions(row, it) },
-                    onDismiss = close,
-                    showCooldown = row == DefaultRow.NOTIF_FAVOURITES || row == DefaultRow.NOTIF_OTHERS
-                )
+        when (target) {
+            is EditTarget.Row -> RuleConditionsSheet(
+                title = stringResource(target.row.titleRes),
+                conditions = settings.conditionsOf(target.row),
+                defaultWindow = defaultWindow,
+                onUpdate = { viewModel.updateRowConditions(target.row, it) },
+                onDismiss = close,
+                showCooldown = target.row == DefaultRow.NOTIF_FAVOURITES || target.row == DefaultRow.NOTIF_OTHERS
+            )
+            is EditTarget.Caller -> settings.callerRules.firstOrNull { it.id == target.id }?.let { rule ->
+                RuleConditionsSheet(rule.name, rule.conditions, defaultWindow, { viewModel.updateCallerConditions(rule.id, it) }, close)
             }
-            "caller" -> settings.callerRules.firstOrNull { it.id == id }?.let { rule ->
-                RuleConditionsSheet(rule.name, rule.conditions, defaultWindow, { viewModel.onHomeAction(HomeAction.SaveCallerRule(rule.copy(conditions = it))) }, close)
+            is EditTarget.Sender -> settings.senderRules.firstOrNull { it.id == target.id }?.let { rule ->
+                RuleConditionsSheet(rule.name, rule.conditions, defaultWindow, { viewModel.updateSenderConditions(rule.id, it) }, close, showCooldown = true)
             }
-            "sender" -> settings.senderRules.firstOrNull { it.id == id }?.let { rule ->
-                RuleConditionsSheet(rule.name, rule.conditions, defaultWindow, { viewModel.onHomeAction(HomeAction.SaveSenderRule(rule.copy(conditions = it))) }, close, showCooldown = true)
+            is EditTarget.App -> settings.appRules.firstOrNull { it.packageName == target.packageName }?.let { rule ->
+                RuleConditionsSheet(rule.appName, rule.conditions, defaultWindow, { viewModel.updateAppConditions(rule.packageName, it) }, close, showCooldown = true)
             }
-            "app" -> settings.appRules.firstOrNull { it.packageName == id }?.let { rule ->
-                RuleConditionsSheet(rule.appName, rule.conditions, defaultWindow, { viewModel.onHomeAction(HomeAction.SaveAppRule(rule.copy(conditions = it))) }, close, showCooldown = true)
-            }
-            "text" -> TextRuleSheet(
-                rule = settings.textRules.firstOrNull { it.id == id } ?: TextRule(id),
+            is EditTarget.Text -> TextRuleSheet(
+                rule = settings.textRules.firstOrNull { it.id == target.id } ?: TextRule(target.id),
                 defaultWindow = defaultWindow,
                 onSave = { viewModel.onHomeAction(HomeAction.SaveTextRule(it)) },
                 onDelete = viewModel::deleteTextRule,
@@ -248,8 +278,40 @@ private val DefaultRow.titleRes: Int
         DefaultRow.NOTIF_OTHERS -> R.string.notifs_others_title
     }
 
-private const val PICK_CALLER = "caller"
-private const val PICK_SENDER = "sender"
+private enum class ContactPickTarget { CALLER, SENDER }
+
+private sealed interface EditTarget {
+    data class Row(val row: DefaultRow) : EditTarget
+    data class Caller(val id: String) : EditTarget
+    data class Sender(val id: String) : EditTarget
+    data class App(val packageName: String) : EditTarget
+    data class Text(val id: String) : EditTarget
+}
+
+private val EditTargetSaver = listSaver<EditTarget?, String>(
+    save = { target ->
+        when (target) {
+            null -> emptyList()
+            is EditTarget.Row -> listOf("row", target.row.name)
+            is EditTarget.Caller -> listOf("caller", target.id)
+            is EditTarget.Sender -> listOf("sender", target.id)
+            is EditTarget.App -> listOf("app", target.packageName)
+            is EditTarget.Text -> listOf("text", target.id)
+        }
+    },
+    restore = { list ->
+        val kind = list.getOrNull(0) ?: return@listSaver null
+        val id = list.getOrNull(1) ?: return@listSaver null
+        when (kind) {
+            "row" -> DefaultRow.entries.firstOrNull { it.name == id }?.let(EditTarget::Row)
+            "caller" -> EditTarget.Caller(id)
+            "sender" -> EditTarget.Sender(id)
+            "app" -> EditTarget.App(id)
+            "text" -> EditTarget.Text(id)
+            else -> null
+        }
+    }
+)
 
 @Composable
 fun HomeContent(
@@ -295,28 +357,17 @@ fun HomeContent(
             )
             // The cards and pages sit on a sheet below the header with the tabs strip.
             PageSheet {
-                Spacer(Modifier.height(16.dp))
-                // A problem stopping buzzes covers both pages, so it sits above them.
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .widthIn(max = 640.dp)
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    ProblemCard(environment, state.settings, problems)
-                    if (state.paused) PausedCard(state.settings.pausedUntil, onResume)
-                    state.licence?.takeIf { !it.purchased }?.let { LicenseCard(it, onBuy) }
-                    // Empty, so the gap above the pages only appears under a card.
-                    Spacer(Modifier)
-                }
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
                     verticalAlignment = Alignment.Top
                 ) { page ->
-                    ScrollingPage(topPadding = 0.dp) {
+                    // Top-level problem, pause and trial cards scroll with each page so stacked
+                    // cards never push the page off-screen on compact or landscape viewports.
+                    ScrollingPage(topPadding = 16.dp) {
+                        ProblemCard(environment, state.settings, problems)
+                        if (state.paused) PausedCard(state.settings.pausedUntil, onResume)
+                        state.licence?.takeIf { !it.purchased }?.let { LicenseCard(it, onBuy) }
                         when (page) {
                             0 -> {
                                 if (state.settings.calls && state.settings.callFavourites && !environment.contactsAccess) {
@@ -563,7 +614,7 @@ private fun BandStatusCard(
 /** Pause, with a menu of how long; Resume while paused. */
 @Composable
 private fun PauseButton(paused: Boolean, onPause: (PauseLength) -> Unit, onResume: () -> Unit) {
-    var choosing by remember { mutableStateOf(false) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
     Box {
         OutlinedButton(
             onClick = { if (paused) onResume() else choosing = true },

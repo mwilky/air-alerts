@@ -19,6 +19,8 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -100,7 +102,7 @@ fun ConditionsContent(settings: AlertSettings, onAction: (ConditionsAction) -> U
         // A day's own times, or what weekdays and weekends would give it.
         is QuietTarget.Day -> schedule.copy(repeat = QuietHoursRepeat.EACH_DAY).windowFor(target.day, mainWindow, weekendDays)
     }
-    var editing by remember { mutableStateOf<QuietTimeEdit?>(null) }
+    var editing by rememberSaveable(stateSaver = QuietTimeEditSaver) { mutableStateOf<QuietTimeEdit?>(null) }
 
     PageScaffold(title = stringResource(R.string.nav_settings)) {
         ListItem(
@@ -431,12 +433,12 @@ fun RuleConditionsSheet(
     title: String,
     conditions: RuleConditions,
     defaultWindow: QuietWindow,
-    onChange: (RuleConditions) -> Unit,
+    onUpdate: ((RuleConditions) -> RuleConditions) -> Unit,
     onDismiss: () -> Unit,
     showCooldown: Boolean = false,
     header: @Composable ColumnScope.() -> Unit = {}
 ) {
-    var editingEnd by remember { mutableStateOf<Boolean?>(null) }
+    var editingEnd by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val window = QuietWindow(conditions.quietStart ?: defaultWindow.startMinutes, conditions.quietEnd ?: defaultWindow.endMinutes)
     val modeOptions = ConditionMode.entries.zip(
         listOf(
@@ -468,7 +470,7 @@ fun RuleConditionsSheet(
                 ),
                 options = modeOptions,
                 selected = conditions.dnd,
-                onSelect = { onChange(conditions.copy(dnd = it)) }
+                onSelect = { mode -> onUpdate { it.copy(dnd = mode) } }
             )
             ChoiceGroup(
                 title = stringResource(R.string.editor_in_use_title),
@@ -481,7 +483,7 @@ fun RuleConditionsSheet(
                 ),
                 options = modeOptions,
                 selected = conditions.inUse,
-                onSelect = { onChange(conditions.copy(inUse = it)) }
+                onSelect = { mode -> onUpdate { it.copy(inUse = mode) } }
             )
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ChoiceGroup(
@@ -497,13 +499,17 @@ fun RuleConditionsSheet(
                     selected = conditions.quiet,
                     onSelect = { mode ->
                         // Staying quiet keeps its own times, first taken from the Settings tab's.
-                        onChange(
+                        onUpdate { current ->
                             if (mode == ConditionMode.SKIP) {
-                                conditions.copy(quiet = mode, quietStart = window.startMinutes, quietEnd = window.endMinutes)
+                                current.copy(
+                                    quiet = mode,
+                                    quietStart = current.quietStart ?: defaultWindow.startMinutes,
+                                    quietEnd = current.quietEnd ?: defaultWindow.endMinutes
+                                )
                             } else {
-                                conditions.copy(quiet = mode)
+                                current.copy(quiet = mode)
                             }
-                        )
+                        }
                     }
                 )
                 AnimatedVisibility(
@@ -527,7 +533,7 @@ fun RuleConditionsSheet(
                 options = listOf<Pair<BuzzPattern?, String>>(null to stringResource(R.string.editor_mode_default)) +
                     BuzzPattern.entries.map { it to patternLabel(it) },
                 selected = conditions.pattern,
-                onSelect = { onChange(conditions.copy(pattern = it)) }
+                onSelect = { pattern -> onUpdate { it.copy(pattern = pattern) } }
             )
             if (showCooldown) {
                 ChoiceGroup(
@@ -537,7 +543,7 @@ fun RuleConditionsSheet(
                     options = listOf<Pair<Cooldown?, String>>(null to stringResource(R.string.editor_mode_default)) +
                         Cooldown.entries.map { it to cooldownLabel(it) },
                     selected = conditions.cooldown,
-                    onSelect = { onChange(conditions.copy(cooldown = it)) }
+                    onSelect = { cooldown -> onUpdate { it.copy(cooldown = cooldown) } }
                 )
             }
         }
@@ -551,15 +557,45 @@ fun RuleConditionsSheet(
                 onDismiss = { editingEnd = null },
                 onConfirm = { minutes ->
                     editingEnd = null
-                    onChange(
-                        if (end) conditions.copy(quietStart = window.startMinutes, quietEnd = minutes)
-                        else conditions.copy(quietStart = minutes, quietEnd = window.endMinutes)
-                    )
+                    onUpdate { current ->
+                        if (end) {
+                            current.copy(quietStart = current.quietStart ?: defaultWindow.startMinutes, quietEnd = minutes)
+                        } else {
+                            current.copy(quietStart = minutes, quietEnd = current.quietEnd ?: defaultWindow.endMinutes)
+                        }
+                    }
                 }
             )
         }
     }
 }
+
+private val QuietTimeEditSaver = listSaver<QuietTimeEdit?, Any?>(
+    save = { edit ->
+        if (edit == null) emptyList() else listOf(
+            when (val t = edit.target) {
+                QuietTarget.Main -> "main"
+                QuietTarget.Weekend -> "weekend"
+                is QuietTarget.Day -> "day:${t.day.name}"
+            },
+            edit.end,
+            edit.pendingStart
+        )
+    },
+    restore = { list ->
+        if (list.isEmpty()) return@listSaver null
+        val tag = list.getOrNull(0) as? String ?: return@listSaver null
+        val target = when {
+            tag == "main" -> QuietTarget.Main
+            tag == "weekend" -> QuietTarget.Weekend
+            tag.startsWith("day:") -> DayOfWeek.entries.firstOrNull { it.name == tag.removePrefix("day:") }
+                ?.let { QuietTarget.Day(it) } ?: return@listSaver null
+            else -> return@listSaver null
+        }
+        val end = list.getOrNull(1) as? Boolean ?: return@listSaver null
+        QuietTimeEdit(target, end, list.getOrNull(2) as? Int)
+    }
+)
 
 // Previews
 

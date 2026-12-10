@@ -1,5 +1,6 @@
 package com.mwilky.airalerts
 
+import com.mwilky.airalerts.ui.activityItemKeys
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -27,5 +28,19 @@ class EnvironmentAndActivityTest {
 
         val capped = AlertStore.prependActivity(older, batch, max = 2)
         assertEquals(listOf(30L, 20L), capped.map { it.atMillis })
+    }
+
+    @Test
+    fun activityItemKeysStayStableWhenNewEntriesPrependAndHandleDuplicateTimestamps() {
+        val oldest = ActivityEntry(atMillis = 100, kind = AlertKind.NOTIFICATION, appName = "Chat", tookMillis = 500)
+        val sameMs = ActivityEntry(atMillis = 100, kind = AlertKind.NOTIFICATION, appName = "Chat", tookMillis = 600)
+        val initialKeys = activityItemKeys(listOf(sameMs, oldest))
+        assertEquals(2, initialKeys.toSet().size)
+
+        val newest = ActivityEntry(atMillis = 200, kind = AlertKind.TEST, tookMillis = 400)
+        val updatedKeys = activityItemKeys(listOf(newest, sameMs, oldest))
+        assertEquals(3, updatedKeys.toSet().size)
+        // Existing items keep their exact keys after a newer item is prepended.
+        assertEquals(initialKeys, updatedKeys.drop(1))
     }
 }
