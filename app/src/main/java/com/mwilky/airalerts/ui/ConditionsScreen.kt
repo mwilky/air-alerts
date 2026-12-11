@@ -2,6 +2,9 @@
 
 package com.mwilky.airalerts.ui
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -14,7 +17,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Launch
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.rounded.BatteryAlert
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.*
@@ -69,11 +75,19 @@ sealed interface ConditionsAction {
  */
 @Composable
 fun ConditionsScreen(viewModel: HomeViewModel = viewModel()) {
+    val context = LocalContext.current
     val state by viewModel.conditionsState.collectAsStateWithLifecycle()
     ConditionsContent(
         settings = state.settings,
         onAction = viewModel::onConditionsAction,
-        canTry = state.environment.canBuzz && state.entitled && !state.busy
+        canTry = state.environment.canBuzz && state.entitled && !state.busy,
+        batteryUnrestricted = state.environment.batteryUnrestricted,
+        onOpenAppBatterySettings = {
+            safeStartActivity(
+                context,
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            )
+        }
     )
 }
 
@@ -92,7 +106,13 @@ private sealed interface QuietTarget {
 private data class QuietTimeEdit(val target: QuietTarget, val end: Boolean, val pendingStart: Int? = null)
 
 @Composable
-fun ConditionsContent(settings: AlertSettings, onAction: (ConditionsAction) -> Unit = {}, canTry: Boolean = true) {
+fun ConditionsContent(
+    settings: AlertSettings,
+    onAction: (ConditionsAction) -> Unit = {},
+    canTry: Boolean = true,
+    batteryUnrestricted: Boolean = true,
+    onOpenAppBatterySettings: () -> Unit = {}
+) {
     val locales = LocalConfiguration.current.locales
     val locale = if (locales.isEmpty) Locale.getDefault() else locales[0]
     val weekendDays = remember(locale) { localeWeekendDays(locale) }
@@ -300,6 +320,36 @@ fun ConditionsContent(settings: AlertSettings, onAction: (ConditionsAction) -> U
                         }
                     }
                 }
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            RuleGroupHeader(stringResource(R.string.settings_background_header))
+            SegmentedListItem(
+                onClick = onOpenAppBatterySettings,
+                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+                colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                verticalAlignment = Alignment.CenterVertically,
+                leadingContent = {
+                    Icon(
+                        imageVector = if (batteryUnrestricted) Icons.Rounded.CheckCircle else Icons.Rounded.BatteryAlert,
+                        contentDescription = null,
+                        tint = if (batteryUnrestricted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                supportingContent = {
+                    Text(
+                        stringResource(
+                            if (batteryUnrestricted) R.string.settings_battery_unrestricted_desc
+                            else R.string.settings_battery_optimised_desc
+                        )
+                    )
+                },
+                trailingContent = {
+                    Icon(Icons.AutoMirrored.Rounded.Launch, contentDescription = null)
+                }
+            ) {
+                Text(stringResource(R.string.settings_battery_title))
             }
         }
     }

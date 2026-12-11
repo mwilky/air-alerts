@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import com.mwilky.airalerts.band.AirBand
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +28,9 @@ data class Environment(
     /** Null until Nearby devices is allowed and pairing can be checked. */
     val bandPaired: Boolean? = true,
     val notificationAccess: Boolean = true,
-    val contactsAccess: Boolean = true
+    val contactsAccess: Boolean = true,
+    /** Whether Android lets Air Alerts run without battery optimisation restrictions. */
+    val batteryUnrestricted: Boolean = true
 ) {
     val canBuzz get() = nearbyAllowed && bluetoothOn && bandPaired == true
 }
@@ -77,7 +80,9 @@ class EnvironmentMonitor(
             bluetoothOn = band.bluetoothOn(),
             bandPaired = if (allowed) band.pairedBand() != null else null,
             notificationAccess = AlertListener.hasAccess(context),
-            contactsAccess = Contacts.hasAccess(context)
+            contactsAccess = Contacts.hasAccess(context),
+            batteryUnrestricted = context.getSystemService(PowerManager::class.java)
+                ?.isIgnoringBatteryOptimizations(context.packageName) ?: true
         )
     }
 }

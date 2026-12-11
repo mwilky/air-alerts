@@ -159,6 +159,10 @@
     <string name="time_picker_switch_to_input">Switch to text input</string>
     <string name="time_picker_switch_to_clock">Switch to clock</string>
     <string name="dialog_save">Save</string>
+    <string name="settings_background_header">Background</string>
+    <string name="settings_battery_title">Background battery</string>
+    <string name="settings_battery_unrestricted_desc">Unrestricted. Android won\'t pause Air Alerts in the background.</string>
+    <string name="settings_battery_optimised_desc">Optimised. Some phones may pause buzzes in the background — tap to open App info and allow unrestricted battery.</string>
 
     <!-- Rule conditions editor -->
     <string name="editor_dnd_title">Do Not Disturb</string>
