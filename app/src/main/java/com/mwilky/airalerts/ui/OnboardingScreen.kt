@@ -113,7 +113,12 @@ internal fun stepStyle(step: OnboardingStep): StepStyle {
  * Finishing turns buzzes on.
  */
 @Composable
-fun OnboardingScreen(onComplete: () -> Unit, onBuy: () -> Unit = {}, viewModel: HomeViewModel = viewModel()) {
+fun OnboardingScreen(
+    onComplete: () -> Unit,
+    onBuy: () -> Unit = {},
+    onRestore: () -> Unit = {},
+    viewModel: HomeViewModel = viewModel()
+) {
     val state by viewModel.onboardingState.collectAsStateWithLifecycle()
     var currentStep by rememberSaveable { mutableStateOf(OnboardingStep.WELCOME) }
     val envSupport = rememberEnvironmentSupport(state.environment, viewModel::refreshEnvironment)
@@ -182,7 +187,7 @@ fun OnboardingScreen(onComplete: () -> Unit, onBuy: () -> Unit = {}, viewModel: 
             OnboardingStep.TRIAL -> {
                 val licence = state.licence
                 if (licence != null) {
-                    TrialStepContent(status = licence, onBuy = onBuy)
+                    TrialStepContent(status = licence, onBuy = onBuy, onRestore = onRestore)
                 } else {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         LoadingIndicator()
@@ -795,11 +800,11 @@ private fun TestSuccess() {
 }
 
 @Composable
-private fun TrialStepContent(status: Licensing.Status, onBuy: () -> Unit) {
+private fun TrialStepContent(status: Licensing.Status, onBuy: () -> Unit, onRestore: () -> Unit = {}) {
     StepColumn(
         stringResource(R.string.onboarding_trial_title),
         { StepBody(pluralStringResource(R.plurals.onboarding_trial_desc, Licensing.TRIAL_DAYS, Licensing.TRIAL_DAYS)) },
-        { LicenseCard(status = status, onBuy = onBuy) }
+        { LicenseCard(status = status, onBuy = onBuy, onRestore = onRestore) }
     )
 }
 

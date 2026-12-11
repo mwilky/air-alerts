@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as AirAlertsApp
         val onBuy = { app.licensing.purchase(this@MainActivity) }
+        val onRestore = { app.licensing.restorePurchases() }
         setContent {
             AirAlertsTheme {
                 val viewModel: HomeViewModel = viewModel()
@@ -61,8 +62,8 @@ class MainActivity : ComponentActivity() {
                         null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             LoadingIndicator()
                         }
-                        false -> OnboardingScreen(onComplete = viewModel::completeOnboarding, onBuy = onBuy)
-                        true -> MainAppNavigation(onBuy = onBuy)
+                        false -> OnboardingScreen(onComplete = viewModel::completeOnboarding, onBuy = onBuy, onRestore = onRestore)
+                        true -> MainAppNavigation(onBuy = onBuy, onRestore = onRestore)
                     }
                 }
             }

@@ -111,4 +111,19 @@ class LicensingStatusTest {
         assertFalse(emissions[0].trialExpired)
         assertTrue(emissions[1].trialExpired)
     }
+
+    @Test
+    fun statusFlowPropagatesPendingPurchaseState() = runBlocking {
+        val emissions = Licensing.statusFlow(
+            purchased = flowOf(false),
+            trialStartMillis = flowOf(start),
+            priceText = flowOf("£2.99"),
+            pending = flowOf(true),
+            now = { start + Licensing.TRIAL_DAYS * day },
+            tickMillis = 10L
+        ).toList()
+        assertEquals(1, emissions.size)
+        assertTrue(emissions.single().pending)
+        assertFalse(emissions.single().purchased)
+    }
 }

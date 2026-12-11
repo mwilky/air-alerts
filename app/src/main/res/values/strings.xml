@@ -305,8 +305,10 @@
 
     <!-- Free trial and unlock -->
     <string name="license_title_trial">Free trial</string>
+    <string name="license_title_pending">Purchase pending</string>
     <string name="license_title_expired">Free trial ended</string>
     <string name="license_title_unlocked">Full version</string>
+    <string name="license_status_pending">Pending</string>
     <string name="license_status_expired">Locked</string>
     <string name="license_status_unlocked">Unlocked</string>
     <plurals name="license_days_left">
@@ -315,10 +317,16 @@
     </plurals>
     <string name="license_desc_trial">Enjoy full access during your free trial. After that, a one-off purchase unlocks Air Alerts permanently — no subscription, no ads.</string>
     <string name="license_desc_trial_price">Enjoy full access during your free trial. After that, a one-off purchase of %1$s unlocks Air Alerts permanently — no subscription, no ads.</string>
+    <string name="license_desc_pending">Google Play is still processing your payment. Air Alerts will unlock automatically once it completes.</string>
     <string name="license_desc_expired">Your free trial has ended, so buzzes are paused. Your rules and settings are safely kept — unlock once to resume buzzing.</string>
     <string name="license_desc_unlocked">Thank you for supporting Air Alerts. Full access is unlocked permanently with nothing more to pay.</string>
     <string name="license_btn_buy">Unlock</string>
     <string name="license_btn_buy_price">Unlock for %1$s</string>
+    <string name="license_btn_restore">Restore purchase</string>
+    <string name="license_btn_check_status">Check purchase status</string>
+    <string name="license_restored">Purchase restored.</string>
+    <string name="license_restore_none">No previous purchase found.</string>
+    <string name="license_pending_toast">Your purchase is still pending in Google Play.</string>
     <string name="license_unavailable">Couldn\'t reach Google Play right now. Please try again in a moment.</string>
     <string name="onboarding_trial_title">Free trial</string>
     <plurals name="onboarding_trial_desc">

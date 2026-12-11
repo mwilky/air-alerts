@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
@@ -44,7 +45,8 @@ class Licensing(private val app: Application, private val store: AlertStore) {
         val purchased: Boolean,
         val trialStartMillis: Long?,
         val now: Long,
-        val priceText: String?
+        val priceText: String?,
+        val pending: Boolean = false
     ) {
         val trialEndMillis: Long? get() = trialStartMillis?.plus(TRIAL_DURATION_MS)
 
@@ -61,10 +63,11 @@ class Licensing(private val app: Application, private val store: AlertStore) {
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val priceText = MutableStateFlow<String?>(null)
+    private val pending = MutableStateFlow(false)
     @Volatile
     private var productDetails: ProductDetails? = null
 
-    val status: StateFlow<Status> = statusFlow(store.purchased, store.trialStartMillis, priceText).stateIn(
+    val status: StateFlow<Status> = statusFlow(store.purchased, store.trialStartMillis, priceText, pending).stateIn(
         scope,
         SharingStarted.WhileSubscribed(5_000),
         Status(purchased = false, trialStartMillis = null, now = System.currentTimeMillis(), priceText = null)
@@ -109,6 +112,29 @@ class Licensing(private val app: Application, private val store: AlertStore) {
         }
     }
 
+    /** Explicit restore triggered by the user, always showing feedback on the outcome. */
+    fun restorePurchases() {
+        if (!billing.isReady) {
+            showToast(R.string.license_unavailable)
+            return
+        }
+        val params = QueryPurchasesParams.newBuilder()
+            .setProductType(BillingClient.ProductType.INAPP)
+            .build()
+        billing.queryPurchasesAsync(params) { result, purchases ->
+            if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+                Log.w(TAG, "restorePurchases failed: ${result.debugMessage}")
+                showToast(R.string.license_unavailable)
+                return@queryPurchasesAsync
+            }
+            when (applyPurchases(purchases)) {
+                PurchaseOutcome.OWNED -> showToast(R.string.license_restored)
+                PurchaseOutcome.PENDING -> showToast(R.string.license_pending_toast)
+                PurchaseOutcome.NONE -> showToast(R.string.license_restore_none)
+            }
+        }
+    }
+
     /**
      * Opens Play's purchase sheet, fetching the product first if it hasn't loaded yet. Says so if
      * Play can't be reached or hasn't sent the product, rather than doing nothing.
@@ -143,8 +169,10 @@ class Licensing(private val app: Application, private val store: AlertStore) {
         }
     }
 
-    private fun showUnavailable() {
-        scope.launch { Toast.makeText(app, R.string.license_unavailable, Toast.LENGTH_SHORT).show() }
+    private fun showUnavailable() = showToast(R.string.license_unavailable)
+
+    private fun showToast(messageRes: Int) {
+        scope.launch { Toast.makeText(app, messageRes, Toast.LENGTH_SHORT).show() }
     }
 
     private fun launchBillingFlow(activity: Activity, details: ProductDetails) {
@@ -197,27 +225,46 @@ class Licensing(private val app: Application, private val store: AlertStore) {
 
     private fun onPurchasesUpdated(result: BillingResult, purchases: List<Purchase>?) {
         when (result.responseCode) {
-            BillingClient.BillingResponseCode.OK -> purchases?.let { applyPurchases(it, fromFlow = true) }
+            BillingClient.BillingResponseCode.OK -> {
+                val outcome = purchases?.let { applyPurchases(it, fromFlow = true) }
+                if (outcome == PurchaseOutcome.PENDING) showToast(R.string.license_pending_toast)
+            }
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> refreshPurchases()
             BillingClient.BillingResponseCode.USER_CANCELED -> Unit
-            else -> Log.w(TAG, "purchase update failed: ${result.debugMessage}")
+            else -> {
+                Log.w(TAG, "purchase update failed: ${result.debugMessage}")
+                showUnavailable()
+            }
         }
     }
+
+    private enum class PurchaseOutcome { OWNED, PENDING, NONE }
 
     /**
      * Purchases [fromFlow] come from the purchase sheet and only ever add; a full
      * [refreshPurchases] result is the whole truth and can also take the unlock away (a refund).
      */
-    private fun applyPurchases(purchases: List<Purchase>, fromFlow: Boolean = false) {
+    private fun applyPurchases(purchases: List<Purchase>, fromFlow: Boolean = false): PurchaseOutcome {
         var owned = false
+        var hasPending = false
         for (purchase in purchases) {
             if (PRODUCT_ID !in purchase.products) continue
-            if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) continue
-            owned = true
-            // Play refunds a purchase that isn't acknowledged within three days.
-            if (!purchase.isAcknowledged) acknowledge(purchase)
+            when (purchase.purchaseState) {
+                Purchase.PurchaseState.PURCHASED -> {
+                    owned = true
+                    // Play refunds a purchase that isn't acknowledged within three days.
+                    if (!purchase.isAcknowledged) acknowledge(purchase)
+                }
+                Purchase.PurchaseState.PENDING -> hasPending = true
+            }
         }
+        pending.value = !owned && hasPending
         if (owned || !fromFlow) scope.launch { store.setPurchased(owned) }
+        return when {
+            owned -> PurchaseOutcome.OWNED
+            hasPending -> PurchaseOutcome.PENDING
+            else -> PurchaseOutcome.NONE
+        }
     }
 
     private fun acknowledge(purchase: Purchase) {
@@ -253,18 +300,26 @@ class Licensing(private val app: Application, private val store: AlertStore) {
             purchased: Flow<Boolean>,
             trialStartMillis: Flow<Long?>,
             priceText: Flow<String?>,
+            pending: Flow<Boolean> = flowOf(false),
             now: () -> Long = System::currentTimeMillis,
             tickMillis: Long = CLOCK_TICK_MS
-        ): Flow<Status> = combine(purchased, trialStartMillis, priceText) { isPurchased, start, price ->
-            Triple(isPurchased, start, price)
-        }.transformLatest { (isPurchased, start, price) ->
+        ): Flow<Status> = combine(purchased, trialStartMillis, priceText, pending) { isPurchased, start, price, isPending ->
+            StatusInputs(isPurchased, start, price, isPending)
+        }.transformLatest { (isPurchased, start, price, isPending) ->
             while (true) {
-                val current = Status(isPurchased, start, now(), price)
+                val current = Status(isPurchased, start, now(), price, pending = isPending)
                 emit(current)
                 val end = current.trialEndMillis
                 if (isPurchased || current.trialExpired || end == null) break
                 delay(minOf(tickMillis, (end - current.now).coerceAtLeast(1L)))
             }
         }
+
+        private data class StatusInputs(
+            val purchased: Boolean,
+            val trialStartMillis: Long?,
+            val priceText: String?,
+            val pending: Boolean
+        )
     }
 }

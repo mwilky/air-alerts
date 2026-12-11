@@ -63,7 +63,7 @@ private enum class NavTab(val titleRes: Int, val icon: ImageVector) {
 }
 
 @Composable
-internal fun MainAppNavigation(onBuy: () -> Unit) {
+internal fun MainAppNavigation(onBuy: () -> Unit, onRestore: () -> Unit = {}) {
     var selectedTab by rememberSaveable { mutableStateOf(NavTab.HOME) }
 
     Scaffold(
@@ -87,7 +87,7 @@ internal fun MainAppNavigation(onBuy: () -> Unit) {
             label = "NavTabAnimation"
         ) { tab ->
             when (tab) {
-                NavTab.HOME -> HomeScreen(onBuy = onBuy)
+                NavTab.HOME -> HomeScreen(onBuy = onBuy, onRestore = onRestore)
                 NavTab.SETTINGS -> ConditionsScreen()
                 NavTab.BUZZES -> BuzzesScreen()
             }

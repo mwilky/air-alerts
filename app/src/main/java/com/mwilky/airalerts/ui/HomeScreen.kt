@@ -142,7 +142,7 @@ internal fun ScrollingPage(
  * stopping buzzes or the band's status.
  */
 @Composable
-fun HomeScreen(onBuy: () -> Unit = {}, viewModel: HomeViewModel = viewModel()) {
+fun HomeScreen(onBuy: () -> Unit = {}, onRestore: () -> Unit = {}, viewModel: HomeViewModel = viewModel()) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by viewModel.homeState.collectAsStateWithLifecycle()
@@ -208,6 +208,7 @@ fun HomeScreen(onBuy: () -> Unit = {}, viewModel: HomeViewModel = viewModel()) {
         problems = envSupport.actions,
         onTestBuzz = viewModel::testBuzz,
         onBuy = onBuy,
+        onRestore = onRestore,
         onPause = viewModel::pause,
         onResume = viewModel::resume
     )
@@ -310,6 +311,7 @@ fun HomeContent(
     problems: ProblemActions = ProblemActions(),
     onTestBuzz: () -> Unit = {},
     onBuy: () -> Unit = {},
+    onRestore: () -> Unit = {},
     onPause: (PauseLength) -> Unit = {},
     onResume: () -> Unit = {},
     initialPage: Int = 0
@@ -356,7 +358,7 @@ fun HomeContent(
                     ScrollingPage(topPadding = 16.dp) {
                         ProblemCard(environment, state.settings, problems)
                         if (state.paused) PausedCard(state.settings.pausedUntil, onResume)
-                        state.licence?.takeIf { !it.purchased }?.let { LicenseCard(it, onBuy) }
+                        state.licence?.takeIf { !it.purchased }?.let { LicenseCard(it, onBuy, onRestore = onRestore) }
                         when (page) {
                             0 -> {
                                 if (state.settings.calls && state.settings.callFavourites && !environment.contactsAccess) {
