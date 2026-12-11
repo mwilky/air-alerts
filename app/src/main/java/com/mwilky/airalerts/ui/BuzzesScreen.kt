@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,7 +71,6 @@ fun BuzzesContent(state: BuzzesUiState, onTestBuzz: () -> Unit) {
         if (state.activity.isEmpty()) {
             item(key = "activity_empty") {
                 EmptyRuleHint(stringResource(R.string.activity_empty), Icons.Rounded.History)
-                Spacer(Modifier.height(16.dp))
             }
         } else {
             itemsIndexed(
@@ -81,9 +79,9 @@ fun BuzzesContent(state: BuzzesUiState, onTestBuzz: () -> Unit) {
             ) { index, entry ->
                 val tint = if (entry.buzzed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                 SegmentedListItem(
-                    modifier = Modifier.padding(
-                        bottom = if (index == state.activity.lastIndex) 16.dp else ListItemDefaults.SegmentedGap
-                    ),
+                    modifier = if (index < state.activity.lastIndex) {
+                        Modifier.padding(bottom = ListItemDefaults.SegmentedGap)
+                    } else Modifier,
                     shapes = ListItemDefaults.segmentedShapes(index = index, count = state.activity.size),
                     colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     verticalAlignment = Alignment.CenterVertically,
@@ -118,18 +116,6 @@ fun BuzzesContent(state: BuzzesUiState, onTestBuzz: () -> Unit) {
                     )
                 }
             }
-        }
-
-        item(key = "unofficial_note") {
-            Text(
-                text = stringResource(R.string.unofficial_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-            )
         }
     }
 }
