@@ -124,66 +124,74 @@ fun ConditionsContent(settings: AlertSettings, onAction: (ConditionsAction) -> U
 
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             RuleGroupHeader(stringResource(R.string.settings_buzz_header))
-            val patternOptions = BuzzPattern.entries.map { it to patternLabel(it) }
-            ChoiceGroup(
-                title = stringResource(R.string.settings_call_pattern_title),
-                description = patternDescription(settings.callBuzzPattern),
-                options = patternOptions,
-                selected = settings.callBuzzPattern,
-                onSelect = { onAction(ConditionsAction.ChangeCallPattern(it)) }
-            )
-            OutlinedButton(
-                onClick = { onAction(ConditionsAction.TryPattern(settings.callBuzzPattern)) },
-                enabled = canTry,
-                modifier = Modifier.fillMaxWidth(),
-                shapes = ButtonDefaults.shapes()
-            ) {
-                ButtonLabel(Icons.Rounded.Vibration, stringResource(R.string.settings_call_pattern_try))
-            }
-            ChoiceGroup(
-                title = stringResource(R.string.settings_ring_title),
-                description = stringResource(
-                    when (settings.ringSpeed) {
-                        RingSpeed.FAST -> R.string.ring_gap_desc_fast
-                        RingSpeed.MEDIUM -> R.string.ring_gap_desc_medium
-                        RingSpeed.SLOW -> R.string.ring_gap_desc_slow
+            // More space between options than within one, so each option reads as its own group.
+            Column(verticalArrangement = Arrangement.spacedBy(28.dp)) {
+                val patternOptions = BuzzPattern.entries.map { it to patternLabel(it) }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ChoiceGroup(
+                        title = stringResource(R.string.settings_call_pattern_title),
+                        description = patternDescription(settings.callBuzzPattern),
+                        options = patternOptions,
+                        selected = settings.callBuzzPattern,
+                        onSelect = { onAction(ConditionsAction.ChangeCallPattern(it)) }
+                    )
+                    OutlinedButton(
+                        onClick = { onAction(ConditionsAction.TryPattern(settings.callBuzzPattern)) },
+                        enabled = canTry,
+                        modifier = Modifier.fillMaxWidth(),
+                        shapes = ButtonDefaults.shapes()
+                    ) {
+                        ButtonLabel(Icons.Rounded.Vibration, stringResource(R.string.settings_call_pattern_try))
                     }
-                ),
-                options = listOf(
-                    RingSpeed.FAST to stringResource(R.string.ring_gap_fast),
-                    RingSpeed.MEDIUM to stringResource(R.string.ring_gap_medium),
-                    RingSpeed.SLOW to stringResource(R.string.ring_gap_slow)
-                ),
-                selected = settings.ringSpeed,
-                onSelect = { onAction(ConditionsAction.ChangeRingSpeed(it)) }
-            )
-            ChoiceGroup(
-                title = stringResource(R.string.settings_notif_pattern_title),
-                description = patternDescription(settings.notifBuzzPattern),
-                options = patternOptions,
-                selected = settings.notifBuzzPattern,
-                onSelect = { onAction(ConditionsAction.ChangeNotifPattern(it)) }
-            )
-            OutlinedButton(
-                onClick = { onAction(ConditionsAction.TryPattern(settings.notifBuzzPattern)) },
-                enabled = canTry,
-                modifier = Modifier.fillMaxWidth(),
-                shapes = ButtonDefaults.shapes()
-            ) {
-                ButtonLabel(Icons.Rounded.Vibration, stringResource(R.string.settings_notif_pattern_try))
+                }
+                ChoiceGroup(
+                    title = stringResource(R.string.settings_ring_title),
+                    description = stringResource(
+                        when (settings.ringSpeed) {
+                            RingSpeed.FAST -> R.string.ring_gap_desc_fast
+                            RingSpeed.MEDIUM -> R.string.ring_gap_desc_medium
+                            RingSpeed.SLOW -> R.string.ring_gap_desc_slow
+                        }
+                    ),
+                    options = listOf(
+                        RingSpeed.FAST to stringResource(R.string.ring_gap_fast),
+                        RingSpeed.MEDIUM to stringResource(R.string.ring_gap_medium),
+                        RingSpeed.SLOW to stringResource(R.string.ring_gap_slow)
+                    ),
+                    selected = settings.ringSpeed,
+                    onSelect = { onAction(ConditionsAction.ChangeRingSpeed(it)) }
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ChoiceGroup(
+                        title = stringResource(R.string.settings_notif_pattern_title),
+                        description = patternDescription(settings.notifBuzzPattern),
+                        options = patternOptions,
+                        selected = settings.notifBuzzPattern,
+                        onSelect = { onAction(ConditionsAction.ChangeNotifPattern(it)) }
+                    )
+                    OutlinedButton(
+                        onClick = { onAction(ConditionsAction.TryPattern(settings.notifBuzzPattern)) },
+                        enabled = canTry,
+                        modifier = Modifier.fillMaxWidth(),
+                        shapes = ButtonDefaults.shapes()
+                    ) {
+                        ButtonLabel(Icons.Rounded.Vibration, stringResource(R.string.settings_notif_pattern_try))
+                    }
+                }
+                ChoiceGroup(
+                    title = stringResource(R.string.cooldown_title),
+                    description = cooldownDescription(settings.cooldown),
+                    options = Cooldown.entries.map { it to cooldownLabel(it) },
+                    selected = settings.cooldown,
+                    onSelect = { onAction(ConditionsAction.ChangeCooldown(it)) }
+                )
             }
-            ChoiceGroup(
-                title = stringResource(R.string.cooldown_title),
-                description = cooldownDescription(settings.cooldown),
-                options = Cooldown.entries.map { it to cooldownLabel(it) },
-                selected = settings.cooldown,
-                onSelect = { onAction(ConditionsAction.ChangeCooldown(it)) }
-            )
         }
 
         // One item on the page, so the gap above the quiet hours controls collapses with them
-        // rather than jumping shut after they have gone.
-        Column {
+        // rather than jumping shut after they have gone. The top padding keeps the gap between
+        // sections wider than the gap between options.
+        Column(modifier = Modifier.padding(top = 12.dp)) {
             RuleGroupHeader(stringResource(R.string.settings_conditions_header))
             Spacer(Modifier.height(16.dp))
             Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
