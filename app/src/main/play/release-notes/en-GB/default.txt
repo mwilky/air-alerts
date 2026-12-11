@@ -1,4 +1,6 @@
-• New: Wait between buzzes, on the Settings tab under While a call rings. Pick 1, 5 or 15 minutes and, after a buzz, the same chat won't buzz your Fitbit Air again until that time has passed.
-• Each chat has its own wait. Apps that aren't chats have one for the whole app. Calls always buzz.
-• It's off to start with, so nothing changes until you pick a time.
-• Each notification rule can follow the Settings tab or have its own wait.
+• Separate default buzz patterns for calls and notifications, each with a Try button. Both start from the pattern you had before.
+• New About section in Settings, plus background battery guidance for phones that stop the app running.
+• Restore purchase, and clearer purchase messages.
+• Buzzes are more reliable, including when Google Health is using your Fitbit Air.
+• Fixes for ended calls, Back in onboarding and rotating or folding.
+• Clearer wording and tidier Settings.
