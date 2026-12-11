@@ -3,6 +3,7 @@
 package com.mwilky.airalerts.ui
 
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -145,16 +146,19 @@ fun OnboardingScreen(onComplete: () -> Unit, onBuy: () -> Unit = {}, viewModel: 
         OnboardingStep.WELCOME, OnboardingStep.TRIAL, OnboardingStep.TEST -> false
     }
 
+    val stepBack = {
+        val prev = currentStep.ordinal - 1
+        if (prev >= 0) currentStep = OnboardingStep.entries[prev]
+    }
+    BackHandler(enabled = currentStep != OnboardingStep.WELCOME, onBack = stepBack)
+
     OnboardingScaffold(
         currentStep = currentStep,
         isNextEnabled = isNextEnabled,
         stepDone = stepDone,
         // The success tick takes the hero's place rather than sitting under it.
         heroVisible = !(currentStep == OnboardingStep.TEST && testSucceeded),
-        onBack = {
-            val prev = currentStep.ordinal - 1
-            if (prev >= 0) currentStep = OnboardingStep.entries[prev]
-        },
+        onBack = stepBack,
         onNext = {
             val next = currentStep.ordinal + 1
             if (next < OnboardingStep.entries.size) currentStep = OnboardingStep.entries[next] else onComplete()
