@@ -4,7 +4,7 @@ Call and notification buzzes for the Google Fitbit Air.
 
 Your Fitbit Air keeps buzzing while a call rings and buzzes once for each notification, with rules for which callers, contacts, apps and words buzz and which stay quiet. Everything is free for 30 days, then a one-off purchase unlocks it for good. There are no ads, no subscription, no accounts and no analytics. The app has no internet permission at all, so nothing leaves your phone except Bluetooth messages to your Fitbit Air.
 
-Air Alerts is unofficial. It isn't made by, or affiliated with, Google or Fitbit, and a Fitbit Air or Google Health update could stop it working. Version 0.9.0 is a beta.
+Air Alerts is unofficial. It isn't made by, or affiliated with, Google or Fitbit, and a Fitbit Air or Google Health update could stop it working.
 
 <p align="center">
   <img src="docs/screenshots/home.png" width="15%" alt="Home on the Calls page, with the Fitbit Air status chip, call switches and caller rules" />
@@ -20,7 +20,7 @@ Air Alerts is unofficial. It isn't made by, or affiliated with, Google or Fitbit
 **Calls**
 - Your Fitbit Air keeps buzzing while a call rings, every 1, 1.5 or 2 seconds as you choose on the Settings tab, and stops as soon as the call is answered, declined or missed. It stops after a minute at most.
 - Works for phone calls and for calls in apps such as WhatsApp. Calls you make don't buzz.
-- Favourite contacts: calls from contacts you've starred always buzz.
+- Favourite contacts: calls from starred contacts.
 - Separate switches for all other contacts and for unknown numbers, meaning numbers that aren't saved in Contacts.
 - Caller rules: pick a contact and set their calls to buzz or stay quiet.
 - A caller rule is checked first, then favourites, then all other contacts or unknown numbers.
@@ -28,7 +28,7 @@ Air Alerts is unofficial. It isn't made by, or affiliated with, Google or Fitbit
 **Notifications**
 - One buzz for each notification that makes a sound or vibrates your phone. Silent notifications and ongoing ones such as music and downloads don't buzz.
 - Messages that arrive while a buzz is going out share the next one, so a burst of messages doesn't buzz over and over. A shared buzz uses the longest pattern among them, or the call's pattern if a call is ringing.
-- Favourite contacts: notifications from contacts you've starred always buzz, whatever the app.
+- Favourite contacts: notifications from starred contacts, in any app.
 - Contact rules, matched by the sender's name in any app, so a WhatsApp message from one person can buzz or stay quiet.
 - App rules: set any app to buzz or stay quiet.
 - Text rules: set notifications to buzz or stay quiet by the words in their title, their message or either one. A rule matches when the text contains a word or is exactly that word, and case doesn't matter.
@@ -55,6 +55,8 @@ Air Alerts is unofficial. It isn't made by, or affiliated with, Google or Fitbit
 - For Phone in use, a rule can follow the Settings tab, always buzz even while your phone is in use, or stay quiet while your phone is in use even if the Settings switch is off.
 - For quiet hours, a rule can follow the Settings tab, always buzz even in quiet hours, or stay quiet during its own hours.
 - Rules with their own buzz pattern, wait or conditions show small chips under them saying so, such as Waits 5 min or Buzzes every time. The switch on each row sets whether it buzzes or stays quiet.
+- Background battery check on Settings links straight to App info so phones with aggressive battery savers don't pause buzzes.
+- About section on Settings with the app version, privacy policy, support email and open-source licences.
 
 **Home**
 - Calls and Notifications pages, each with its own on/off switch. Both start off, and rules are kept while a page is off.
@@ -102,7 +104,7 @@ The Fitbit Air has no buzz command for other apps, and it has one secure Bluetoo
 2. Changes the band's buzz-strength setting, then changes it back. The band buzzes each time that setting changes, and each buzz pattern is made from those changes. The setting ends where it started, so nothing is changed permanently.
 3. Hands the channel back to Google Health, which carries on syncing as normal.
 
-That borrowing is why a buzz usually lands two to seven seconds after the notification, and why a buzz is occasionally missed when Google Health is using the channel at the same moment. The Buzzes tab lists every miss with its reason.
+That borrowing is why a buzz usually lands two to seven seconds after the notification. If Google Health happens to be using the channel at that exact moment, Air Alerts automatically retries once after a short pause; the Buzzes tab lists any remaining miss with its reason.
 
 Under the hood, `band/` is a pure-Kotlin port of Fitbit's Golden Gate stack: GATT, then Gattlink, IPv4/UDP, DTLS 1.2 with a pre-shared key (the phone is the server) and finally CoAP, where the band's `/settings` resource holds the buzz strength. Whatever happens during a buzz (success, failure, timeout, cancellation), the channel is handed back and the app's Bluetooth connection is closed.
 

@@ -42,6 +42,7 @@ Everything is free for 30 days. After that the buzzes stop until you unlock it w
 * Phone in use: turn it on and nothing buzzes, calls included, while your phone is unlocked with the screen on, since you're already looking at it. A call on a locked phone still buzzes.
 * Quiet hours: nothing buzzes between the times you set. They can run overnight, differ at weekends, or be set day by day.
 * Tap any rule to give it its own buzz pattern, so you can tell who it is by feel, and its own answer for Do Not Disturb, Phone in use and quiet hours: always buzz, or stay quiet whenever Do Not Disturb is on, while your phone is in use or during its own hours. Notification rules can have their own wait between buzzes too.
+* Settings also includes background battery guidance, version info, privacy policy, support and open-source licences.
 
 **Other bits**
 
@@ -57,7 +58,7 @@ Everything is free for 30 days. After that the buzzes stop until you unlock it w
 * The Fitbit Air has no buzz command for other apps, and it has one secure Bluetooth channel, which Google Health uses.
 * For each buzz I borrow that channel for a few seconds, change the band's buzz-strength setting and change it back (the band buzzes when that setting changes), then hand the channel back to Google Health, which carries on syncing as normal.
 * Each buzz pattern is made from those changes. The setting ends where it started, so nothing is changed permanently.
-* The catch is the delay: a buzz usually lands two to seven seconds after the notification. Fine for calls and messages, not instant.
+* The catch is the delay: a buzz usually lands two to seven seconds after the notification. Fine for calls and messages, not instant. If Google Health happens to be using the channel at that moment, Air Alerts retries once automatically after a short pause.
 * It never scans for devices. It only connects to the Fitbit Air that's already paired.
 
 **Requirements**

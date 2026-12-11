@@ -1,63 +1,58 @@
 Feel your phone ring on your wrist.
 
-Air Alerts makes your Google Fitbit Air buzz for phone calls and notifications. You choose which callers, contacts and apps buzz and which stay quiet.
+Air Alerts makes your Google Fitbit Air buzz for phone calls and notifications. You choose which callers, contacts, apps and keywords buzz and which stay quiet.
 
 UNOFFICIAL APP
-Air Alerts is an independent beta app, not made by, endorsed by or affiliated with Google or Fitbit. A Fitbit Air or Google Health update could stop it working.
+Air Alerts is an independent app, not made by, endorsed by or affiliated with Google or Fitbit. A Fitbit Air or Google Health update could stop it working.
 
 CALLS
 • Keeps buzzing while a call rings, every 1, 1.5 or 2 seconds as you choose
-• Stops when the call is answered, declined or missed, or after a minute at most
+• Stops as soon as the call is answered, declined or missed, or after a minute at most
 • Works for phone calls and app calls such as WhatsApp
-• Favourite contacts always buzz
-• Separate switches for all other contacts and unknown numbers
-• Caller rules: set a contact's calls to buzz or stay quiet
+• Separate switches for favourite (starred) contacts, all other contacts and unknown numbers
+• Caller rules: set any contact's calls to buzz or stay quiet
 
 NOTIFICATIONS
 • One buzz per notification that makes a sound or vibrates your phone
 • Silent notifications and ongoing ones such as music and downloads don't buzz
 • Messages arriving during a buzz share the next one
-• Favourite contacts always buzz, whatever the app
+• Favourite contacts switch for starred contacts in any app
 • Contact rules, matched by the sender's name in any app
 • App rules: set any app to buzz or stay quiet
-• Text rules: match words in the title or message, in any app or just one
+• Text rules: match keywords in the title or message, in any app or just one
 • One switch for everything your rules don't cover
 
 SETTINGS
 The Settings tab sets defaults for every rule.
-• Buzz pattern: Quick (two short taps close together), Repeat (Quick twice with a short pause) or Long (one long pulse then a short one)
+• Separate default buzz patterns for calls and notifications: Quick (two crisp taps), Repeat (two quick buzzes with a brief pause) or Long (a sustained pulse followed by a short tap), each with a Try button
 • Wait between buzzes: after a buzz, the same chat stays quiet for 1, 5 or 15 minutes. Notification rules can set their own. Calls always buzz
-• Do Not Disturb: what it silences on your phone doesn't buzz your Fitbit Air. People and apps it lets through still buzz
-• Phone in use: turn it on and nothing buzzes, calls included, while your phone is unlocked with the screen on
-• Quiet hours: nothing buzzes between the times you set, overnight if you like. Set them the same every day, different at weekends or day by day
-• Tap any rule for its own buzz pattern and conditions: always buzz, or stay quiet whenever Do Not Disturb is on, while your phone is in use or during its own hours
+• Do Not Disturb: skip calls and notifications silenced by Do Not Disturb while still buzzing for exceptions it lets through
+• Phone in use: don't buzz while your phone is unlocked with the screen on
+• Quiet hours: pause buzzes automatically during scheduled hours — every day, different at weekends or custom per day, including overnight
+• Tap any rule for its own buzz pattern and overrides for Do Not Disturb, Phone in use, quiet hours and wait between buzzes
 
 AT A GLANCE
-• A chip on Home shows your Fitbit Air's state and battery level. Tap it for when it last buzzed, Test buzz and Pause buzzes
-• Pause buzzes: for 1 hour, 3 hours or until you resume. Calls and notifications don't buzz while paused
-• A Pause buzzes Quick Settings tile: one tap pauses for an hour, another resumes
-• The Buzzes tab shows each step of the last buzz with how long it took, and recent buzzes and misses with the reason
+• A chip on Home shows your Fitbit Air's status and battery level. Tap it for last buzz time, Test buzz and Pause buzzes
+• Pause buzzes for 1 hour, 3 hours or until resumed — from Home or the Quick Settings tile
+• The Buzzes tab shows step-by-step timings from the last buzz and recent buzzes or misses with their reason
 
 HOW IT WORKS
-The Fitbit Air has no buzz command for other apps, and Google Health uses its one secure Bluetooth connection. For each buzz, Air Alerts borrows it for a few seconds, changes the band's buzz-strength setting and changes it back, then hands it back to Google Health, which keeps syncing as normal. The band buzzes when that setting changes, at the strength set in Google Health.
+The Fitbit Air has no buzz command for other apps, and Google Health uses its one secure Bluetooth connection. For each buzz, Air Alerts borrows it for a few seconds, toggles the band's buzz-strength setting and puts it back, then hands the connection straight back to Google Health, which keeps syncing as normal. Your strength setting is preserved.
 
 GOOD TO KNOW
 • A buzz usually lands two to seven seconds after the notification
-• A buzz is sometimes missed when Google Health is using the connection. The Buzzes tab says when and why
-
-SETUP
-Setup walks you through the permissions and ends with a test buzz.
+• If Google Health is using the channel at the exact same moment, Air Alerts automatically retries once after a short pause
 
 PRIVACY
-No ads, accounts or analytics. Air Alerts has no internet permission, so nothing leaves your phone except Bluetooth messages to your Fitbit Air. Notification content isn't stored. It's only compared with your rules on the phone.
+No ads, accounts or analytics. Air Alerts has no internet permission, so nothing leaves your phone except Bluetooth messages to your Fitbit Air. Notification content isn't stored — it's only checked against your rules on your phone.
 
 PERMISSIONS
-• Nearby devices: to reach your paired Fitbit Air over Bluetooth. No scanning or location
-• Notification access: to see calls and notifications as they arrive
-• Contacts (optional): to tell starred favourites and saved contacts from unknown numbers
+• Nearby devices: connect to your paired Fitbit Air over Bluetooth. No scanning or location
+• Notification access: detect incoming calls and notifications
+• Contacts (optional): identify starred favourites and saved contacts
 
 PRICE
-Free for 30 days, then a one-off purchase unlocks it for good. No subscription.
+Free for 30 days, then a one-off purchase unlocks it permanently (with Restore purchase for reinstalls and new phones). No subscription, no ads.
 
 OPEN SOURCE
 GPL-3.0, source on GitHub: https://github.com/mwilky/air-alerts
