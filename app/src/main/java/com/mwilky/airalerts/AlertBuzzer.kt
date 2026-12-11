@@ -1,12 +1,16 @@
 package com.mwilky.airalerts
 
 import com.mwilky.airalerts.band.AirBand
+import com.mwilky.airalerts.band.BuzzError
 import com.mwilky.airalerts.band.BuzzPattern
 import com.mwilky.airalerts.band.BuzzResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Buzzes the band for each alert, one buzz at a time. Alerts that arrive while a buzz is under way
@@ -32,12 +36,28 @@ class AlertBuzzer(scope: CoroutineScope, private val band: AirBand, private val 
             while (true) {
                 val raw = mutableListOf(requests.receive())
                 while (true) raw += requests.tryReceive().getOrNull() ?: break
-                val batch = activeTriggers(raw)
+                var batch = activeTriggers(raw)
                 if (batch.isEmpty() || !Licensing.entitled(store)) continue
-                val startedAt = System.currentTimeMillis()
+                var startedAt = System.currentTimeMillis()
                 val ringing = batch.firstNotNullOfOrNull { it.ringing }
                 val ringGap = if (ringing != null) store.currentSettings().ringSpeed.gapMillis else AirBand.RING_GAP_MS
-                val result = band.buzz(patternFor(batch), ringing, ringGap)
+                var result = band.buzz(patternFor(batch), ringing, ringGap)
+                if (shouldRetrySecure(result, batch)) {
+                    if (ringing != null) {
+                        withTimeoutOrNull(SECURE_RETRY_DELAY_MS) { ringing.first { !it } }
+                    } else {
+                        delay(SECURE_RETRY_DELAY_MS)
+                    }
+                    while (true) raw += requests.tryReceive().getOrNull() ?: break
+                    val retryBatch = activeTriggers(raw)
+                    if (retryBatch.isNotEmpty() && Licensing.entitled(store)) {
+                        batch = retryBatch
+                        startedAt = System.currentTimeMillis()
+                        val retryRinging = batch.firstNotNullOfOrNull { it.ringing }
+                        val retryGap = if (retryRinging != null) store.currentSettings().ringSpeed.gapMillis else AirBand.RING_GAP_MS
+                        result = band.buzz(patternFor(batch), retryRinging, retryGap)
+                    }
+                }
                 val entries = batch.map { trigger ->
                     when (result) {
                         is BuzzResult.Buzzed -> ActivityEntry(
@@ -65,9 +85,20 @@ class AlertBuzzer(scope: CoroutineScope, private val band: AirBand, private val 
     }
 
     companion object {
+        private const val SECURE_RETRY_DELAY_MS = 1_500L
+
         /** Drops calls that stopped ringing while waiting in the queue; other triggers stay. */
         internal fun activeTriggers(batch: List<Trigger>): List<Trigger> =
             batch.filterNot { it.ringing?.value == false }
+
+        /**
+         * Live calls and notifications retry once after a short backoff when Google Health races
+         * for the secure channel; test buzzes don't, so the user sees the raw attempt.
+         */
+        internal fun shouldRetrySecure(result: BuzzResult, batch: List<Trigger>): Boolean =
+            result is BuzzResult.Missed &&
+                result.failure.error == BuzzError.SECURE &&
+                activeTriggers(batch).any { it.kind != AlertKind.TEST }
 
         /** Single, then double, then long: [BuzzPattern]'s order. */
         internal fun patternFor(batch: List<Trigger>): BuzzPattern =

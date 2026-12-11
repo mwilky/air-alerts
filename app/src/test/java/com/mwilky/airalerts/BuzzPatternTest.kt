@@ -1,11 +1,16 @@
 package com.mwilky.airalerts
 
 import com.mwilky.airalerts.band.AirHaptics
+import com.mwilky.airalerts.band.BuzzError
+import com.mwilky.airalerts.band.BuzzFailure
 import com.mwilky.airalerts.band.BuzzPattern
+import com.mwilky.airalerts.band.BuzzResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BuzzPatternTest {
@@ -70,5 +75,24 @@ class BuzzPatternTest {
         assertEquals(emptyList<AlertBuzzer.Trigger>(), AlertBuzzer.activeTriggers(listOf(endedCall)))
         assertEquals(listOf(notif), AlertBuzzer.activeTriggers(listOf(endedCall, notif)))
         assertEquals(listOf(ringingCall, notif), AlertBuzzer.activeTriggers(listOf(endedCall, ringingCall, notif)))
+    }
+
+    @Test
+    fun secureFailureRetriesOnceForActiveCallsAndNotificationsOnly() {
+        val secureMiss = BuzzResult.Missed(BuzzFailure(BuzzError.SECURE))
+        val reachMiss = BuzzResult.Missed(BuzzFailure(BuzzError.OUT_OF_REACH))
+        val buzzed = BuzzResult.Buzzed(1_200)
+
+        val testTrigger = AlertBuzzer.Trigger(AlertKind.TEST)
+        val notif = AlertBuzzer.Trigger(AlertKind.NOTIFICATION)
+        val ringingCall = AlertBuzzer.Trigger(AlertKind.CALL, ringing = MutableStateFlow(true))
+        val endedCall = AlertBuzzer.Trigger(AlertKind.CALL, ringing = MutableStateFlow(false))
+
+        assertTrue(AlertBuzzer.shouldRetrySecure(secureMiss, listOf(notif)))
+        assertTrue(AlertBuzzer.shouldRetrySecure(secureMiss, listOf(ringingCall)))
+        assertFalse(AlertBuzzer.shouldRetrySecure(secureMiss, listOf(endedCall)))
+        assertFalse(AlertBuzzer.shouldRetrySecure(secureMiss, listOf(testTrigger)))
+        assertFalse(AlertBuzzer.shouldRetrySecure(reachMiss, listOf(notif)))
+        assertFalse(AlertBuzzer.shouldRetrySecure(buzzed, listOf(notif)))
     }
 }
