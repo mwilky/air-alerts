@@ -21,6 +21,9 @@ import androidx.compose.material.icons.automirrored.rounded.Launch
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.BatteryAlert
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.*
@@ -77,16 +80,32 @@ sealed interface ConditionsAction {
 fun ConditionsScreen(viewModel: HomeViewModel = viewModel()) {
     val context = LocalContext.current
     val state by viewModel.conditionsState.collectAsStateWithLifecycle()
+    val versionName = remember(context) {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+    }
     ConditionsContent(
         settings = state.settings,
         onAction = viewModel::onConditionsAction,
         canTry = state.environment.canBuzz && state.entitled && !state.busy,
         batteryUnrestricted = state.environment.batteryUnrestricted,
+        versionName = versionName,
         onOpenAppBatterySettings = {
             safeStartActivity(
                 context,
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
             )
+        },
+        onOpenPrivacyPolicy = {
+            safeStartActivity(context, Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))
+        },
+        onOpenSupport = {
+            val subject = if (versionName.isNotEmpty()) "Air Alerts (v$versionName)" else "Air Alerts"
+            val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT_EMAIL?subject=${Uri.encode(subject)}"))
+            if (mail.resolveActivity(context.packageManager) != null) {
+                safeStartActivity(context, mail)
+            } else {
+                safeStartActivity(context, Intent(Intent.ACTION_VIEW, Uri.parse(ISSUES_URL)))
+            }
         }
     )
 }
@@ -111,7 +130,10 @@ fun ConditionsContent(
     onAction: (ConditionsAction) -> Unit = {},
     canTry: Boolean = true,
     batteryUnrestricted: Boolean = true,
-    onOpenAppBatterySettings: () -> Unit = {}
+    versionName: String = "",
+    onOpenAppBatterySettings: () -> Unit = {},
+    onOpenPrivacyPolicy: () -> Unit = {},
+    onOpenSupport: () -> Unit = {}
 ) {
     val locales = LocalConfiguration.current.locales
     val locale = if (locales.isEmpty) Locale.getDefault() else locales[0]
@@ -127,6 +149,7 @@ fun ConditionsContent(
         is QuietTarget.Day -> schedule.copy(repeat = QuietHoursRepeat.EACH_DAY).windowFor(target.day, mainWindow, weekendDays)
     }
     var editing by rememberSaveable(stateSaver = QuietTimeEditSaver) { mutableStateOf<QuietTimeEdit?>(null) }
+    var showingLicences by rememberSaveable { mutableStateOf(false) }
 
     PageScaffold(title = stringResource(R.string.nav_settings)) {
         ListItem(
@@ -352,6 +375,62 @@ fun ConditionsContent(
                 Text(stringResource(R.string.settings_battery_title))
             }
         }
+
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            RuleGroupHeader(stringResource(R.string.settings_about_header))
+            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                SegmentedListItem(
+                    onClick = onOpenPrivacyPolicy,
+                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+                    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    verticalAlignment = Alignment.CenterVertically,
+                    leadingContent = { Icon(Icons.Rounded.Policy, contentDescription = null) },
+                    supportingContent = { Text(stringResource(R.string.settings_privacy_desc)) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Rounded.Launch, contentDescription = null) }
+                ) {
+                    Text(stringResource(R.string.settings_privacy_title))
+                }
+                SegmentedListItem(
+                    onClick = onOpenSupport,
+                    shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
+                    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    verticalAlignment = Alignment.CenterVertically,
+                    leadingContent = { Icon(Icons.Rounded.Email, contentDescription = null) },
+                    supportingContent = { Text(stringResource(R.string.settings_support_desc)) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Rounded.Launch, contentDescription = null) }
+                ) {
+                    Text(stringResource(R.string.settings_support_title))
+                }
+                SegmentedListItem(
+                    onClick = { showingLicences = true },
+                    shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
+                    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    verticalAlignment = Alignment.CenterVertically,
+                    leadingContent = { Icon(Icons.Rounded.Description, contentDescription = null) },
+                    supportingContent = { Text(stringResource(R.string.settings_licences_desc)) }
+                ) {
+                    Text(stringResource(R.string.settings_licences_title))
+                }
+                SegmentedListItem(
+                    shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+                    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    verticalAlignment = Alignment.CenterVertically,
+                    leadingContent = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                    supportingContent = {
+                        Text(
+                            if (versionName.isNotEmpty()) stringResource(R.string.settings_version_value, versionName)
+                            else stringResource(R.string.app_name)
+                        )
+                    }
+                ) {
+                    Text(stringResource(R.string.settings_version_title))
+                }
+            }
+        }
+    }
+
+    if (showingLicences) {
+        OpenSourceLicencesDialog(onDismiss = { showingLicences = false })
     }
 
     editing?.let { edit ->
@@ -682,7 +761,61 @@ private val QuietTimeEditSaver = listSaver<QuietTimeEdit?, Any?>(
 
 // Previews
 
-@Preview(showBackground = true, heightDp = 1200)
+@Composable
+private fun OpenSourceLicencesDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_licences_title)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                LicenceNotice(
+                    name = stringResource(R.string.app_name),
+                    licence = stringResource(R.string.licence_air_alerts)
+                )
+                LicenceNotice(
+                    name = stringResource(R.string.licence_golden_gate_title),
+                    licence = stringResource(R.string.licence_golden_gate_body)
+                )
+                LicenceNotice(
+                    name = stringResource(R.string.licence_fitbit_air_title),
+                    licence = stringResource(R.string.licence_fitbit_air_body)
+                )
+                LicenceNotice(
+                    name = stringResource(R.string.licence_bouncy_castle_title),
+                    licence = stringResource(R.string.licence_bouncy_castle_body)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.dialog_close))
+            }
+        }
+    )
+}
+
+@Composable
+private fun LicenceNotice(name: String, licence: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(text = name, style = MaterialTheme.typography.titleSmall)
+        Text(
+            text = licence,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+private const val PRIVACY_POLICY_URL = "https://github.com/mwilky/air-alerts/blob/main/PRIVACY_POLICY.md"
+private const val ISSUES_URL = "https://github.com/mwilky/air-alerts/issues"
+private const val SUPPORT_EMAIL = "mwilky.dev@gmail.com"
+
+@Preview(showBackground = true, heightDp = 1600)
 @Composable
 fun ConditionsScreenPreview() {
     AirAlertsTheme {
@@ -693,7 +826,9 @@ fun ConditionsScreenPreview() {
                 cooldown = Cooldown.FIVE_MINUTES,
                 quietHours = true,
                 quietSchedule = QuietHoursSchedule(QuietHoursRepeat.WEEKDAYS_WEEKENDS, QuietWindow(23 * 60 + 30, 9 * 60))
-            )
+            ),
+            batteryUnrestricted = false,
+            versionName = "1.0.0"
         )
     }
 }

@@ -163,6 +163,23 @@
     <string name="settings_battery_title">Background battery</string>
     <string name="settings_battery_unrestricted_desc">Unrestricted. Android won\'t pause Air Alerts in the background.</string>
     <string name="settings_battery_optimised_desc">Optimised. Some phones may pause buzzes in the background — tap to open App info and allow unrestricted battery.</string>
+    <string name="settings_about_header">About</string>
+    <string name="settings_privacy_title">Privacy policy</string>
+    <string name="settings_privacy_desc">100% on-device, with no internet permission.</string>
+    <string name="settings_support_title">Feedback and support</string>
+    <string name="settings_support_desc">Email the developer or report a bug.</string>
+    <string name="settings_licences_title">Open-source licences</string>
+    <string name="settings_licences_desc">Third-party notices and GPL-3.0 licence.</string>
+    <string name="settings_version_title">Version</string>
+    <string name="settings_version_value">Air Alerts %1$s</string>
+    <string name="dialog_close">Close</string>
+    <string name="licence_air_alerts">Licensed under the GNU General Public License v3.0 (GPL-3.0). Source available at github.com/mwilky/air-alerts.</string>
+    <string name="licence_golden_gate_title">Fitbit Golden Gate</string>
+    <string name="licence_golden_gate_body">Bluetooth protocol stack ported from Golden Gate (github.com/Fitbit/golden-gate). Licensed under the Apache License, Version 2.0.</string>
+    <string name="licence_fitbit_air_title">fitbit-air</string>
+    <string name="licence_fitbit_air_body">Protocol details from fitbit-air (github.com/ThoreKoritzius/fitbit-air), Copyright © 2026 Thore Koritzius. Licensed under the MIT License.</string>
+    <string name="licence_bouncy_castle_title">Bouncy Castle</string>
+    <string name="licence_bouncy_castle_body">DTLS 1.2 cryptography by The Legion of the Bouncy Castle Inc. (bouncycastle.org). Licensed under the MIT License.</string>
 
     <!-- Rule conditions editor -->
     <string name="editor_dnd_title">Do Not Disturb</string>
