@@ -1,6 +1,4 @@
-• Separate default buzz patterns for calls and notifications, each with a Try button. Both start from the pattern you had before.
-• New About section in Settings, plus background battery guidance for phones that stop the app running.
-• Restore purchase, and clearer purchase messages.
-• Buzzes are more reliable, including when Google Health is using your Fitbit Air.
-• Fixes for ended calls, Back in onboarding and rotating or folding.
-• Clearer wording and tidier Settings.
+• New: Backup section in Settings to export all your settings and rules to a JSON file and import them back on a new phone or after reinstalling.
+• Saves your switches, caller, contact, app and text rules, buzz patterns, wait times and quiet hours schedule.
+• Uses Android's file picker, so no storage permissions are needed.
+• Importing shows how many rules are in the backup and asks to confirm before replacing your current setup.
