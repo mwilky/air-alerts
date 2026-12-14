@@ -167,6 +167,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteTextRule(id: String) = viewModelScope.launch { app.store.deleteTextRule(id) }
 
+    suspend fun exportBackupJson(): String = app.store.exportSettingsJson()
+
+    suspend fun restoreBackup(settings: AlertSettings) = app.store.replaceSettings(settings)
+
     fun onHomeAction(action: HomeAction) {
         viewModelScope.launch {
             when (action) {

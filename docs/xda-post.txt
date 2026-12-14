@@ -69,6 +69,7 @@ Everything is free for 30 days, then a one-off purchase unlocks it for good. The
 [*]For Phone in use, a rule can follow the Settings tab, always buzz even while your phone is in use, or stay quiet while your phone is in use even if the Settings switch is off.
 [*]For quiet hours, a rule can follow the Settings tab, always buzz even in quiet hours, or stay quiet during its own hours.
 [*]Rules with their own buzz pattern, wait or conditions show small chips under them saying so, such as Waits 5 min or Buzzes every time. The switch on each row sets whether it buzzes or stays quiet.
+[*][B]Backup:[/B] export all your settings and rules to a JSON file and import them back when switching phones or reinstalling.
 [*][B]Background battery[/B] and [B]About[/B] sections on Settings for battery-saver guidance, version info, privacy policy, support and open-source licences.
 [/LIST]
 

@@ -56,6 +56,7 @@ Air Alerts is unofficial. It isn't made by, or affiliated with, Google or Fitbit
 - For quiet hours, a rule can follow the Settings tab, always buzz even in quiet hours, or stay quiet during its own hours.
 - Rules with their own buzz pattern, wait or conditions show small chips under them saying so, such as Waits 5 min or Buzzes every time. The switch on each row sets whether it buzzes or stays quiet.
 - Background battery check on Settings links straight to App info so phones with aggressive battery savers don't pause buzzes.
+- Backup on Settings: export all your settings and rules to a JSON file and import them back when switching phones or reinstalling. No storage permissions needed.
 - About section on Settings with the app version, privacy policy, support email and open-source licences.
 
 **Home**

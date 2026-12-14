@@ -5,6 +5,10 @@ package com.mwilky.airalerts.ui
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.util.Log
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -23,6 +27,8 @@ import androidx.compose.material.icons.rounded.BatteryAlert
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Vibration
@@ -34,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -50,8 +57,14 @@ import com.mwilky.airalerts.QuietWindow
 import com.mwilky.airalerts.R
 import com.mwilky.airalerts.RingSpeed
 import com.mwilky.airalerts.RuleConditions
+import com.mwilky.airalerts.SettingsBackup
 import com.mwilky.airalerts.band.BuzzPattern
 import com.mwilky.airalerts.localeWeekendDays
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
@@ -80,10 +93,53 @@ sealed interface ConditionsAction {
 @Composable
 fun ConditionsScreen(viewModel: HomeViewModel = viewModel()) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val state by viewModel.conditionsState.collectAsStateWithLifecycle()
     val versionName = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
     }
+    var pendingImportJson by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = runCatching {
+                val json = viewModel.exportBackupJson()
+                withContext(Dispatchers.IO) {
+                    // Truncate ("wt") so overwriting a larger file leaves no trailing bytes.
+                    val out = context.contentResolver.openOutputStream(uri, "wt")
+                        ?: error("Unable to open output stream")
+                    out.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                }
+            }.onFailure { Log.w(TAG, "Backup export failed", it) }.isSuccess
+            Toast.makeText(
+                context,
+                if (ok) R.string.backup_exported else R.string.backup_export_failed,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val raw = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        readBoundedUtf8(input, MAX_BACKUP_BYTES)
+                    }
+                }.onFailure { Log.w(TAG, "Backup read failed", it) }.getOrNull()
+            }
+            if (raw != null && SettingsBackup.decode(raw) != null) {
+                pendingImportJson = raw
+            } else {
+                Toast.makeText(context, R.string.backup_invalid, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     ConditionsContent(
         settings = state.settings,
         onAction = viewModel::onConditionsAction,
@@ -95,6 +151,20 @@ fun ConditionsScreen(viewModel: HomeViewModel = viewModel()) {
                 context,
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
             )
+        },
+        onExportBackup = {
+            runCatching { exportLauncher.launch(SettingsBackup.FILE_NAME) }
+                .onFailure {
+                    Log.w(TAG, "CreateDocument unavailable", it)
+                    Toast.makeText(context, R.string.backup_export_failed, Toast.LENGTH_SHORT).show()
+                }
+        },
+        onImportBackup = {
+            runCatching { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
+                .onFailure {
+                    Log.w(TAG, "OpenDocument unavailable", it)
+                    Toast.makeText(context, R.string.backup_invalid, Toast.LENGTH_SHORT).show()
+                }
         },
         onOpenPrivacyPolicy = {
             safeStartActivity(context, Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))
@@ -109,6 +179,44 @@ fun ConditionsScreen(viewModel: HomeViewModel = viewModel()) {
             }
         }
     )
+
+    pendingImportJson?.let { raw ->
+        val decoded = remember(raw) { SettingsBackup.decode(raw) }
+        if (decoded == null) {
+            pendingImportJson = null
+        } else {
+            val ruleCount = decoded.callerRules.size + decoded.senderRules.size +
+                decoded.appRules.size + decoded.textRules.size
+            val ruleSummary = if (ruleCount == 0) {
+                stringResource(R.string.rule_count_none)
+            } else {
+                pluralStringResource(R.plurals.rule_count, ruleCount, ruleCount)
+            }
+            AlertDialog(
+                onDismissRequest = { pendingImportJson = null },
+                title = { Text(stringResource(R.string.backup_import_confirm_title)) },
+                text = { Text(stringResource(R.string.backup_import_confirm_desc, ruleSummary)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingImportJson = null
+                            scope.launch {
+                                viewModel.restoreBackup(decoded)
+                                Toast.makeText(context, R.string.backup_restored, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    ) {
+                        Text(stringResource(R.string.backup_import_confirm_btn))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingImportJson = null }) {
+                        Text(stringResource(R.string.dialog_cancel))
+                    }
+                }
+            )
+        }
+    }
 }
 
 /** Which quiet window a time picker is changing. */
@@ -133,6 +241,8 @@ fun ConditionsContent(
     batteryUnrestricted: Boolean = true,
     versionName: String = "",
     onOpenAppBatterySettings: () -> Unit = {},
+    onExportBackup: () -> Unit = {},
+    onImportBackup: () -> Unit = {},
     onOpenPrivacyPolicy: () -> Unit = {},
     onOpenSupport: () -> Unit = {}
 ) {
@@ -374,6 +484,32 @@ fun ConditionsContent(
                 }
             ) {
                 Text(stringResource(R.string.settings_battery_title))
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            RuleGroupHeader(stringResource(R.string.settings_backup_header))
+            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                SegmentedListItem(
+                    onClick = onExportBackup,
+                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+                    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    verticalAlignment = Alignment.CenterVertically,
+                    leadingContent = { Icon(Icons.Rounded.FileUpload, contentDescription = null) },
+                    supportingContent = { Text(stringResource(R.string.settings_export_desc)) }
+                ) {
+                    Text(stringResource(R.string.settings_export_title))
+                }
+                SegmentedListItem(
+                    onClick = onImportBackup,
+                    shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+                    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    verticalAlignment = Alignment.CenterVertically,
+                    leadingContent = { Icon(Icons.Rounded.FileDownload, contentDescription = null) },
+                    supportingContent = { Text(stringResource(R.string.settings_import_desc)) }
+                ) {
+                    Text(stringResource(R.string.settings_import_title))
+                }
             }
         }
 
@@ -821,6 +957,23 @@ private fun LicenceNotice(name: String, licence: String) {
     }
 }
 
+/** Reads up to [maxBytes] from [input] as UTF-8, returning null if the stream exceeds that cap. */
+private fun readBoundedUtf8(input: InputStream, maxBytes: Int): String? {
+    val out = ByteArrayOutputStream()
+    val buf = ByteArray(8192)
+    var total = 0
+    while (true) {
+        val n = input.read(buf)
+        if (n < 0) break
+        total += n
+        if (total > maxBytes) return null
+        out.write(buf, 0, n)
+    }
+    return out.toString(Charsets.UTF_8.name())
+}
+
+private const val TAG = "AirAlerts"
+private const val MAX_BACKUP_BYTES = 1_048_576
 private const val PRIVACY_POLICY_URL = "https://github.com/mwilky/air-alerts/blob/main/PRIVACY_POLICY.md"
 private const val ISSUES_URL = "https://github.com/mwilky/air-alerts/issues"
 private const val SUPPORT_EMAIL = "mwilky.dev@gmail.com"

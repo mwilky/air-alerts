@@ -42,6 +42,7 @@ Everything is free for 30 days. After that the buzzes stop until you unlock it w
 * Phone in use: turn it on and nothing buzzes, calls included, while your phone is unlocked with the screen on, since you're already looking at it. A call on a locked phone still buzzes.
 * Quiet hours: nothing buzzes between the times you set. They can run overnight, differ at weekends, or be set day by day.
 * Tap any rule to give it its own buzz pattern, so you can tell who it is by feel, and its own answer for Do Not Disturb, Phone in use and quiet hours: always buzz, or stay quiet whenever Do Not Disturb is on, while your phone is in use or during its own hours. Notification rules can have their own wait between buzzes too.
+* Backup: export all your settings and rules to a JSON file and import them back on a new phone or after reinstalling.
 * Settings also includes background battery guidance, version info, privacy policy, support and open-source licences.
 
 **Other bits**

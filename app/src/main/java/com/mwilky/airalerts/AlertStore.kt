@@ -210,6 +210,36 @@ class AlertStore(private val context: Context) {
 
     suspend fun currentSettings() = settings.first()
 
+    suspend fun exportSettingsJson(): String = SettingsBackup.encode(currentSettings())
+
+    /** Atomically replaces all user settings and rules from a validated [AlertSettings] backup. */
+    suspend fun replaceSettings(imported: AlertSettings) = context.dataStore.edit { p ->
+        p[CALLS_ON] = imported.calls
+        p[NOTIFICATIONS_ON] = imported.notifications
+        p[CALL_FAVOURITES] = imported.callFavourites
+        p[CALL_CONTACTS] = imported.callContacts
+        p[CALL_UNKNOWN] = imported.callUnknown
+        p[CALLER_RULES] = RuleJson.encodeContacts(imported.callerRules)
+        p[NOTIF_FAVOURITES] = imported.notifFavourites
+        p[NOTIF_OTHERS] = imported.notifOthers
+        p[SENDER_RULES] = RuleJson.encodeContacts(imported.senderRules)
+        p[APP_RULES] = RuleJson.encodeApps(imported.appRules)
+        p[TEXT_RULES] = RuleJson.encodeTexts(imported.textRules)
+        p[CALL_BUZZ_PATTERN] = imported.callBuzzPattern.name
+        p[NOTIF_BUZZ_PATTERN] = imported.notifBuzzPattern.name
+        p[RING_SPEED] = imported.ringSpeed.name
+        p[COOLDOWN] = imported.cooldown.name
+        p[DND_QUIET] = imported.dndQuiet
+        p[IN_USE_QUIET] = imported.inUseQuiet
+        p[QUIET_HOURS] = imported.quietHours
+        p[QUIET_START] = imported.quietStart
+        p[QUIET_END] = imported.quietEnd
+        p[QUIET_SCHEDULE] = imported.quietSchedule.toJson().toString()
+        DefaultRow.entries.forEach { row ->
+            p[stringPreferencesKey(row.key)] = imported.conditionsOf(row).toJson().toString()
+        }
+    }
+
     suspend fun setCalls(value: Boolean) = context.dataStore.edit { it[CALLS_ON] = value }
     suspend fun setNotifications(value: Boolean) = context.dataStore.edit { it[NOTIFICATIONS_ON] = value }
     suspend fun setCallFavourites(value: Boolean) = context.dataStore.edit { it[CALL_FAVOURITES] = value }

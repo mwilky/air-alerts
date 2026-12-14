@@ -30,6 +30,7 @@ The Settings tab sets defaults for every rule.
 • Phone in use: don't buzz while your phone is unlocked with the screen on
 • Quiet hours: pause buzzes automatically during scheduled hours — every day, different at weekends or custom per day, including overnight
 • Tap any rule for its own buzz pattern and overrides for Do Not Disturb, Phone in use, quiet hours and wait between buzzes
+• Export and import settings and rules as a JSON file
 
 AT A GLANCE
 • A chip on Home shows your Fitbit Air's status and battery level. Tap it for last buzz time, Test buzz and Pause buzzes
