@@ -1,4 +1,3 @@
-• New: Backup section in Settings to export all your settings and rules to a JSON file and import them back on a new phone or after reinstalling.
-• Saves your switches, caller, contact, app and text rules, buzz patterns, wait times and quiet hours schedule.
-• Uses Android's file picker, so no storage permissions are needed.
-• Importing shows how many rules are in the backup and asks to confirm before replacing your current setup.
+• New: Skipped view on the Buzzes tab showing recent calls and notifications that didn't buzz your Fitbit Air and why (Do Not Disturb, Phone in use, quiet hours, wait between buzzes, pause, or a quiet rule).
+• Tap any skipped alert to add or edit an app rule, customise its conditions, or turn a switch back on.
+• Kept in its own 30-entry list so skipped alerts never push actual buzzes out of your history. Notification text and sender names are never stored.
