@@ -90,8 +90,24 @@ data class TextRule(
     val conditions: RuleConditions = RuleConditions()
 )
 
-/** The rule or default row a call or notification fell to: whether it buzzes, and its conditions. */
-data class RuleMatchResult(val buzz: Boolean, val conditions: RuleConditions) {
+/** Which rule or default row matched an incoming call or notification. */
+enum class MatchSource {
+    TEXT_RULE,
+    CONTACT_RULE,
+    CALL_FAVOURITES,
+    CALL_CONTACTS,
+    CALL_UNKNOWN,
+    NOTIF_FAVOURITES,
+    APP_RULE,
+    NOTIF_OTHERS
+}
+
+/** The rule or default row a call or notification fell to: whether it buzzes, its conditions and which rule matched. */
+data class RuleMatchResult(
+    val buzz: Boolean,
+    val conditions: RuleConditions,
+    val source: MatchSource = MatchSource.NOTIF_OTHERS
+) {
     /** Its own pattern, else the Settings tab's default for [kind]. */
     fun pattern(settings: AlertSettings, kind: AlertKind) = conditions.pattern ?: when (kind) {
         AlertKind.CALL -> settings.callBuzzPattern
@@ -116,15 +132,17 @@ internal object RuleMatch {
         isFavourite: (String) -> Boolean,
         isSaved: (String) -> Boolean?
     ): RuleMatchResult {
-        nameMatch(caller, settings.callerRules)?.let { return RuleMatchResult(it.buzz, it.conditions) }
+        nameMatch(caller, settings.callerRules)?.let {
+            return RuleMatchResult(it.buzz, it.conditions, MatchSource.CONTACT_RULE)
+        }
         if (settings.callFavourites && caller.isNotBlank() && isFavourite(caller)) {
-            return RuleMatchResult(true, settings.callFavouritesWhen)
+            return RuleMatchResult(true, settings.callFavouritesWhen, MatchSource.CALL_FAVOURITES)
         }
         val saved = isSaved(caller) ?: !looksLikeNumber(caller)
         return if (saved) {
-            RuleMatchResult(settings.callContacts, settings.callContactsWhen)
+            RuleMatchResult(settings.callContacts, settings.callContactsWhen, MatchSource.CALL_CONTACTS)
         } else {
-            RuleMatchResult(settings.callUnknown, settings.callUnknownWhen)
+            RuleMatchResult(settings.callUnknown, settings.callUnknownWhen, MatchSource.CALL_UNKNOWN)
         }
     }
 
@@ -138,14 +156,16 @@ internal object RuleMatch {
         messages: List<String> = emptyList()
     ): RuleMatchResult {
         settings.textRules.firstOrNull { it.match.matches(packageName, title, messages) }
-            ?.let { return RuleMatchResult(it.buzz, it.conditions) }
-        nameMatch(sender, settings.senderRules)?.let { return RuleMatchResult(it.buzz, it.conditions) }
+            ?.let { return RuleMatchResult(it.buzz, it.conditions, MatchSource.TEXT_RULE) }
+        nameMatch(sender, settings.senderRules)?.let {
+            return RuleMatchResult(it.buzz, it.conditions, MatchSource.CONTACT_RULE)
+        }
         if (settings.notifFavourites && sender.isNotBlank() && isFavourite(sender)) {
-            return RuleMatchResult(true, settings.notifFavouritesWhen)
+            return RuleMatchResult(true, settings.notifFavouritesWhen, MatchSource.NOTIF_FAVOURITES)
         }
         settings.appRules.firstOrNull { it.packageName.equals(packageName, ignoreCase = true) }
-            ?.let { return RuleMatchResult(it.buzz, it.conditions) }
-        return RuleMatchResult(settings.notifOthers, settings.notifOthersWhen)
+            ?.let { return RuleMatchResult(it.buzz, it.conditions, MatchSource.APP_RULE) }
+        return RuleMatchResult(settings.notifOthers, settings.notifOthersWhen, MatchSource.NOTIF_OTHERS)
     }
 
     fun callBuzzes(settings: AlertSettings, caller: String, isFavourite: (String) -> Boolean, isSaved: (String) -> Boolean?) =

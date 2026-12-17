@@ -259,11 +259,48 @@
 
     <!-- Activity -->
     <string name="activity_header">Activity</string>
+    <string name="activity_tab_buzzed">Buzzed</string>
+    <string name="activity_tab_skipped">Skipped</string>
+    <string name="activity_clear">Clear</string>
     <string name="activity_empty">No activity yet. Recent buzzes and missed alerts will appear here.</string>
+    <string name="skipped_empty">No skipped alerts yet. Calls and notifications held back by your rules, conditions, or pause will appear here.</string>
     <string name="activity_test">Test buzz</string>
     <string name="activity_call">%1$s call</string>
     <string name="activity_buzzed">Buzzed in %1$s s</string>
     <string name="activity_missed">Missed · %1$s</string>
+    <string name="skip_reason_paused">Buzzes paused</string>
+    <string name="skip_reason_calls_off">Calls switched off</string>
+    <string name="skip_reason_notifs_off">Notifications switched off</string>
+    <string name="skip_reason_text_rule">Text rule · Stays quiet</string>
+    <string name="skip_reason_caller_rule">Caller rule · Stays quiet</string>
+    <string name="skip_reason_contact_rule">Contact rule · Stays quiet</string>
+    <string name="skip_reason_app_rule">App rule · Stays quiet</string>
+    <string name="skip_reason_call_contacts_off">All other contacts off</string>
+    <string name="skip_reason_call_unknown_off">Unknown numbers off</string>
+    <string name="skip_reason_notif_others_off">All other notifications off</string>
+    <string name="skip_reason_dnd">Do Not Disturb</string>
+    <string name="skip_reason_in_use">Phone in use</string>
+    <string name="skip_reason_quiet_hours">Quiet hours</string>
+    <string name="skip_reason_cooldown">Wait between buzzes</string>
+    <string name="skip_reason_trial_ended">Free trial ended</string>
+    <string name="skipped_sheet_subtitle">Skipped at %1$s · %2$s</string>
+    <string name="skipped_sheet_app_hint">Add an app rule for %1$s to control when it buzzes.</string>
+    <string name="skipped_sheet_condition_hint">Add an app rule for %1$s to buzz anyway or customise its conditions.</string>
+    <string name="skipped_sheet_call_hint">Adjust call rules on Home or default conditions on Settings.</string>
+    <string name="skipped_sheet_trial_hint">Unlock Air Alerts on the Home tab to resume buzzes.</string>
+    <string name="skipped_action_buzz_app">Buzz for %1$s</string>
+    <string name="skipped_action_quiet_app">Stay quiet for %1$s</string>
+    <string name="skipped_action_customise">Customise conditions</string>
+    <string name="skipped_action_resume">Resume buzzes</string>
+    <string name="skipped_action_enable_calls">Turn on call buzzes</string>
+    <string name="skipped_action_enable_notifs">Turn on notification buzzes</string>
+    <string name="skipped_action_enable_call_contacts">Buzz for all other contacts</string>
+    <string name="skipped_action_enable_call_unknown">Buzz for unknown numbers</string>
+    <string name="skipped_toast_rule_added">Rule added for %1$s.</string>
+    <string name="skipped_toast_resumed">Buzzes resumed.</string>
+    <string name="skipped_toast_calls_on">Call buzzes turned on.</string>
+    <string name="skipped_toast_notifs_on">Notification buzzes turned on.</string>
+    <string name="skipped_toast_updated">Settings updated.</string>
 
     <!-- Problem card: Bluetooth off -->
     <string name="bluetooth_off_title">Bluetooth</string>

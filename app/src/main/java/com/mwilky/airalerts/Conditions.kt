@@ -232,14 +232,42 @@ internal fun quietHoursBlocked(
 internal fun AlertSettings.quietWeek(weekendDays: Set<DayOfWeek>): List<QuietWindow> =
     quietSchedule.week(QuietWindow(quietStart, quietEnd), weekendDays)
 
+/** Which Settings condition held a buzz back. */
+enum class ConditionBlock { DND, IN_USE, QUIET_HOURS }
+
 /**
- * Whether [conditions] keep a buzz from going out right now.
+ * Which condition keeps a buzz from going out right now, or null if none block it.
  *
  * Following the Conditions tab, Do Not Disturb silences what it hides on the phone ([dndHidden]),
  * so calls and people it lets through still buzz. A rule set to stay quiet in Do Not Disturb does
  * so whenever it's on at all ([dndOn]), whatever it lets through. [phoneInUse] is the screen being
  * on and unlocked.
  */
+internal fun blockingCondition(
+    conditions: RuleConditions,
+    settings: AlertSettings,
+    dndHidden: Boolean,
+    dndOn: Boolean,
+    phoneInUse: Boolean,
+    nowWeekMinutes: Int,
+    weekendDays: Set<DayOfWeek>
+): ConditionBlock? {
+    val dndActive = if (conditions.dnd == ConditionMode.SKIP) dndOn else dndHidden
+    if (conditions.dnd.blockedBy(settings.dndQuiet, dndActive)) return ConditionBlock.DND
+    if (conditions.inUse.blockedBy(settings.inUseQuiet, phoneInUse)) return ConditionBlock.IN_USE
+    if (quietHoursBlocked(
+            conditions.quiet,
+            settings.quietHours,
+            settings.quietWeek(weekendDays),
+            conditions.quietStart,
+            conditions.quietEnd,
+            nowWeekMinutes
+        )
+    ) return ConditionBlock.QUIET_HOURS
+    return null
+}
+
+/** Whether [conditions] keep a buzz from going out right now. */
 internal fun conditionsBlock(
     conditions: RuleConditions,
     settings: AlertSettings,
@@ -248,19 +276,7 @@ internal fun conditionsBlock(
     phoneInUse: Boolean,
     nowWeekMinutes: Int,
     weekendDays: Set<DayOfWeek>
-): Boolean {
-    val dndActive = if (conditions.dnd == ConditionMode.SKIP) dndOn else dndHidden
-    if (conditions.dnd.blockedBy(settings.dndQuiet, dndActive)) return true
-    if (conditions.inUse.blockedBy(settings.inUseQuiet, phoneInUse)) return true
-    return quietHoursBlocked(
-        conditions.quiet,
-        settings.quietHours,
-        settings.quietWeek(weekendDays),
-        conditions.quietStart,
-        conditions.quietEnd,
-        nowWeekMinutes
-    )
-}
+): Boolean = blockingCondition(conditions, settings, dndHidden, dndOn, phoneInUse, nowWeekMinutes, weekendDays) != null
 
 /**
  * Whose buzzes a cooldown counts together: one chat, or the whole app for notifications that

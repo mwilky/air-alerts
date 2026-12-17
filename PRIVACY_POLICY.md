@@ -1,6 +1,6 @@
 # Privacy Policy for Air Alerts
 
-**Last updated:** 8 December 2026
+**Last updated:** 17 December 2026
 
 **Air Alerts** ("we", "our", or "the app") is developed by **mwilky**. We are committed to protecting your privacy. This Privacy Policy outlines how your information is handled when you use Air Alerts.
 
@@ -27,7 +27,7 @@ Air Alerts requests sensitive Android permissions solely to make your Fitbit Air
 
 ### B. Notification Listener Access (`BIND_NOTIFICATION_LISTENER_SERVICE`)
 - **Purpose:** See calls (phone calls and calls in apps such as WhatsApp) and notifications as they arrive, so your Fitbit Air can buzz for them, and know when a call stops ringing. Air Alerts does **not** request phone-state or call-log permissions; calls are recognised from the calling app's own notification.
-- **Data Handling:** Notification content isn't stored. The sender or caller's name, and the notification's title and message, are compared with your rules as the notification arrives, on your phone only, and then discarded. Only the app's name, the time and whether the buzz worked are kept, for the Buzzes list (see section 3).
+- **Data Handling:** Notification content isn't stored. The sender or caller's name, and the notification's title and message, are compared with your rules as the notification arrives, on your phone only, and then discarded. Only the app's name, package name, the time and the outcome (buzzed, missed or skipped and why) are kept, for the Buzzes list (see section 3).
 - **Wait between buzzes:** to time the wait, the app remembers which chat or app last buzzed and when. This is held in memory only, is never written to storage, and is gone when the app stops.
 
 ### C. Contacts, optional (`READ_CONTACTS`)
@@ -41,6 +41,7 @@ Everything Air Alerts keeps is stored locally on your device, in the app's priva
 - Your settings.
 - Your rules, which hold the names of the contacts and apps you've made rules for, and the words of your text rules.
 - The last 30 buzzes: the app's name, the time and the outcome (buzzed, or missed and why).
+- The last 30 skipped alerts: the app's name, package name, the time and why it was skipped (never notification text or sender names).
 - The steps of the last buzz and how long each took.
 - The last battery reading from your Fitbit Air.
 - The date your free trial started, and whether the app has been unlocked.

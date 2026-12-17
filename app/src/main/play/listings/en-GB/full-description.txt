@@ -35,7 +35,7 @@ The Settings tab sets defaults for every rule.
 AT A GLANCE
 • A chip on Home shows your Fitbit Air's status and battery level. Tap it for last buzz time, Test buzz and Pause buzzes
 • Pause buzzes for 1 hour, 3 hours or until resumed — from Home or the Quick Settings tile
-• The Buzzes tab shows step-by-step timings from the last buzz and recent buzzes or misses with their reason
+• The Buzzes tab shows last-buzz timings, buzzes/misses, and skipped alerts with why — tap to add or edit its app rule
 
 HOW IT WORKS
 The Fitbit Air has no buzz command for other apps, and Google Health uses its one secure Bluetooth connection. For each buzz, Air Alerts borrows it for a few seconds, toggles the band's buzz-strength setting and puts it back, then hands the connection straight back to Google Health, which keeps syncing as normal. Your strength setting is preserved.

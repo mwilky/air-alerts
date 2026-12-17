@@ -88,7 +88,8 @@ Everything is free for 30 days, then a one-off purchase unlocks it for good. The
 [LIST]
 [*][B]Test buzz[/B] button that sends one buzz, with your default notification pattern, to check everything is working.
 [*]Each step of the last buzz with how long it took: [I]connected, answered, secure connection set up, buzz sent and confirmed, connection given back to Google Health[/I].
-[*]A list of recent buzzes and misses, with the reason for each miss. Calls and notifications that arrive while buzzes are paused aren't listed, and neither are notifications held back by the wait between buzzes.
+[*]A list of recent buzzes and misses, with the reason for each miss.
+[*]A [B]Skipped[/B] view beside [B]Buzzed[/B] showing recent calls and notifications that didn't buzz and why (Do Not Disturb, Phone in use, quiet hours, wait between buzzes, pause, or a rule). Tap any skipped entry to add or edit an app rule or toggle a switch back on.
 [/LIST]
 
 [B]Setup[/B]

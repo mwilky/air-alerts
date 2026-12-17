@@ -14,6 +14,7 @@ import com.mwilky.airalerts.Licensing
 import com.mwilky.airalerts.PauseLength
 import com.mwilky.airalerts.PauseTileService
 import com.mwilky.airalerts.RuleConditions
+import com.mwilky.airalerts.SkippedEntry
 import com.mwilky.airalerts.band.BandBattery
 import com.mwilky.airalerts.band.BuzzPattern
 import com.mwilky.airalerts.band.BuzzRun
@@ -49,6 +50,9 @@ data class BuzzesUiState(
     val busy: Boolean = false,
     val lastRun: BuzzRun? = null,
     val activity: List<ActivityEntry> = emptyList(),
+    val skipped: List<SkippedEntry> = emptyList(),
+    val settings: AlertSettings = AlertSettings(),
+    val paused: Boolean = false,
     val entitled: Boolean = true,
     val environment: Environment = Environment()
 )
@@ -65,6 +69,13 @@ private data class BandSummary(
     val latestActivity: ActivityEntry?,
     val battery: BandBattery?,
     val checkingBattery: Boolean
+)
+
+private data class ActivityLists(
+    val activity: List<ActivityEntry>,
+    val skipped: List<SkippedEntry>,
+    val settings: AlertSettings,
+    val paused: Boolean
 )
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
@@ -110,11 +121,21 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val buzzesState: StateFlow<BuzzesUiState> = combine(
         app.band.busy,
         currentRun,
-        app.store.activity,
+        combine(app.store.activity, app.store.skipped, app.store.settings, paused, ::ActivityLists),
         entitled,
-        app.environment.state,
-        ::BuzzesUiState
-    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BuzzesUiState())
+        app.environment.state
+    ) { busy, run, lists, isEntitled, environment ->
+        BuzzesUiState(
+            busy = busy,
+            lastRun = run,
+            activity = lists.activity,
+            skipped = lists.skipped,
+            settings = lists.settings,
+            paused = lists.paused,
+            entitled = isEntitled,
+            environment = environment
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BuzzesUiState())
 
     val onboardingState: StateFlow<OnboardingUiState> = combine(
         app.band.busy,
@@ -166,6 +187,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { app.store.updateAppConditions(packageName, change) }
 
     fun deleteTextRule(id: String) = viewModelScope.launch { app.store.deleteTextRule(id) }
+
+    fun clearSkipped() = viewModelScope.launch { app.store.clearSkipped() }
 
     suspend fun exportBackupJson(): String = app.store.exportSettingsJson()
 

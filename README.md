@@ -71,7 +71,8 @@ Air Alerts is unofficial. It isn't made by, or affiliated with, Google or Fitbit
 **Buzzes**
 - A Test buzz button that sends one buzz, with your default notification pattern, to check everything is working.
 - Each step of the last buzz, whether it was a test, a call or a notification, with how long it took: connected to your Fitbit Air, your Fitbit Air answered, secure connection set up, buzz sent and confirmed, connection given back to Google Health.
-- A list of recent buzzes and misses, with the reason for each miss. Calls and notifications that arrive while buzzes are paused aren't listed, and neither are notifications held back by the wait between buzzes.
+- A list of recent buzzes and misses, with the reason for each miss.
+- A **Skipped** view beside **Buzzed** showing recent calls and notifications that didn't buzz and why (such as Do Not Disturb, Phone in use, quiet hours, wait between buzzes, pause, or a quiet rule). Tap a skipped entry to add or adjust an app rule or turn a switch back on.
 
 **Setup**
 - First-run setup walks through Nearby devices, Bluetooth, pairing, notification access and the optional Contacts permission, then finishes with a test buzz.
@@ -95,7 +96,7 @@ Air Alerts is unofficial. It isn't made by, or affiliated with, Google or Fitbit
 | Notification access | See calls and notifications as they arrive, and know when a call stops ringing |
 | Contacts (optional) | Tell starred favourites and saved contacts from unknown numbers. Only names are looked up, on the phone |
 
-There is no internet permission, so the app can't send anything anywhere; the only thing that leaves the phone is Bluetooth messages to your Fitbit Air. No phone-state or call-log permission is used: calls are recognised from the calling app's own notification. Notification content isn't stored. Only the app's name and the time are kept for the Buzzes list, and the sender or caller's name and the notification's title and message are compared with your rules on the phone, then discarded. Settings, rules, the last 30 buzzes, the steps of the last buzz, the last battery reading, the date the free trial started and whether the app is unlocked are stored on the phone only, and uninstalling removes them all. See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for the full policy.
+There is no internet permission, so the app can't send anything anywhere; the only thing that leaves the phone is Bluetooth messages to your Fitbit Air. No phone-state or call-log permission is used: calls are recognised from the calling app's own notification. Notification content isn't stored. Only the app's name, the time and the outcome (buzzed, missed or skipped and why) are kept for the Buzzes list, and the sender or caller's name and the notification's title and message are compared with your rules on the phone, then discarded. Settings, rules, the last 30 buzzes, the last 30 skipped alerts, the steps of the last buzz, the last battery reading, the date the free trial started and whether the app is unlocked are stored on the phone only, and uninstalling removes them all. See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for the full policy.
 
 ## How it works
 

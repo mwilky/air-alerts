@@ -108,6 +108,56 @@ enum class DefaultRow(internal val key: String) {
 
 enum class AlertKind { TEST, CALL, NOTIFICATION }
 
+/** Why an incoming call or audible notification didn't buzz the band. */
+enum class SkipReason {
+    PAUSED,
+    CALLS_OFF,
+    NOTIFICATIONS_OFF,
+    TEXT_RULE,
+    CONTACT_RULE,
+    APP_RULE,
+    CALL_CONTACTS_OFF,
+    CALL_UNKNOWN_OFF,
+    NOTIF_OTHERS_OFF,
+    DND,
+    IN_USE,
+    QUIET_HOURS,
+    COOLDOWN,
+    TRIAL_ENDED;
+
+    /** Whether an app rule's own condition overrides can let future alerts buzz despite this reason. */
+    val overridableByCondition: Boolean
+        get() = this == DND || this == IN_USE || this == QUIET_HOURS || this == COOLDOWN
+
+    companion object {
+        fun fromQuietMatch(source: MatchSource): SkipReason = when (source) {
+            MatchSource.TEXT_RULE -> TEXT_RULE
+            MatchSource.CONTACT_RULE -> CONTACT_RULE
+            MatchSource.APP_RULE -> APP_RULE
+            MatchSource.CALL_CONTACTS -> CALL_CONTACTS_OFF
+            MatchSource.CALL_UNKNOWN -> CALL_UNKNOWN_OFF
+            MatchSource.NOTIF_OTHERS,
+            MatchSource.CALL_FAVOURITES,
+            MatchSource.NOTIF_FAVOURITES -> NOTIF_OTHERS_OFF
+        }
+
+        fun fromCondition(block: ConditionBlock): SkipReason = when (block) {
+            ConditionBlock.DND -> DND
+            ConditionBlock.IN_USE -> IN_USE
+            ConditionBlock.QUIET_HOURS -> QUIET_HOURS
+        }
+    }
+}
+
+/** One call or notification held back before reaching the band. Stores no message content. */
+data class SkippedEntry(
+    val atMillis: Long,
+    val kind: AlertKind,
+    val appName: String,
+    val packageName: String,
+    val reason: SkipReason
+)
+
 /** One buzz or miss. [tookMillis] runs from the alert arriving to the band confirming the buzz. */
 data class ActivityEntry(
     val atMillis: Long,
@@ -173,6 +223,8 @@ class AlertStore(private val context: Context) {
     private fun conditions(p: Preferences, row: DefaultRow) = RuleConditions.fromJson(p[stringPreferencesKey(row.key)])
 
     val activity: Flow<List<ActivityEntry>> = data.map { it[ACTIVITY] }.distinctUntilChanged().map(::decode)
+
+    val skipped: Flow<List<SkippedEntry>> = data.map { it[SKIPPED] }.distinctUntilChanged().map(::decodeSkipped)
 
     val lastRun: Flow<BuzzRun?> = data.map { it[LAST_RUN] }.distinctUntilChanged().map(::decodeRun)
 
@@ -339,6 +391,12 @@ class AlertStore(private val context: Context) {
         }
     }
 
+    suspend fun recordSkipped(entry: SkippedEntry) = context.dataStore.edit { p ->
+        p[SKIPPED] = encodeSkipped(prependSkipped(decodeSkipped(p[SKIPPED]), entry))
+    }
+
+    suspend fun clearSkipped() = context.dataStore.edit { it.remove(SKIPPED) }
+
     suspend fun setBattery(battery: BandBattery) = context.dataStore.edit {
         it[BATTERY] = encodeBattery(battery)
     }
@@ -456,13 +514,15 @@ class AlertStore(private val context: Context) {
         private val QUIET_END = intPreferencesKey("quiet_end")
         private val QUIET_SCHEDULE = stringPreferencesKey("quiet_schedule")
         private val ACTIVITY = stringPreferencesKey("activity")
+        private val SKIPPED = stringPreferencesKey("skipped")
         private val LAST_RUN = stringPreferencesKey("last_run")
         private val BATTERY = stringPreferencesKey("battery")
         private val TRIAL_START = longPreferencesKey("trial_start")
         private val PURCHASED = booleanPreferencesKey("purchased")
         private val PAUSED_UNTIL = longPreferencesKey("paused_until")
-        private val NON_SETTINGS_KEYS: Set<Preferences.Key<*>> = setOf(ACTIVITY, LAST_RUN, BATTERY, ONBOARDED, TRIAL_START, PURCHASED)
+        private val NON_SETTINGS_KEYS: Set<Preferences.Key<*>> = setOf(ACTIVITY, SKIPPED, LAST_RUN, BATTERY, ONBOARDED, TRIAL_START, PURCHASED)
         private const val MAX_ACTIVITY = 30
+        private const val MAX_SKIPPED = 30
 
         /** Prepends [added] (in arrival order) onto newest-first [existing], capped at [max]. */
         internal fun prependActivity(
@@ -470,6 +530,43 @@ class AlertStore(private val context: Context) {
             added: List<ActivityEntry>,
             max: Int = MAX_ACTIVITY
         ): List<ActivityEntry> = (added.asReversed() + existing).take(max)
+
+        /** Prepends [entry] onto newest-first [existing], capped at [max]. */
+        internal fun prependSkipped(
+            existing: List<SkippedEntry>,
+            entry: SkippedEntry,
+            max: Int = MAX_SKIPPED
+        ): List<SkippedEntry> = (listOf(entry) + existing).take(max)
+
+        internal fun encodeSkipped(entries: List<SkippedEntry>): String = JSONArray().apply {
+            entries.forEach { e ->
+                put(JSONObject().apply {
+                    put("at", e.atMillis)
+                    put("kind", e.kind.name)
+                    put("app", e.appName)
+                    put("pkg", e.packageName)
+                    put("reason", e.reason.name)
+                })
+            }
+        }.toString()
+
+        internal fun decodeSkipped(json: String?): List<SkippedEntry> {
+            if (json.isNullOrEmpty()) return emptyList()
+            val array = runCatching { JSONArray(json) }.getOrNull() ?: return emptyList()
+            return (0 until array.length()).mapNotNull { i ->
+                runCatching {
+                    val o = array.getJSONObject(i)
+                    val reason = SkipReason.entries.firstOrNull { it.name == o.getString("reason") } ?: return@mapNotNull null
+                    SkippedEntry(
+                        atMillis = o.getLong("at"),
+                        kind = AlertKind.valueOf(o.getString("kind")),
+                        appName = o.optString("app"),
+                        packageName = o.optString("pkg"),
+                        reason = reason
+                    )
+                }.getOrNull()
+            }
+        }
     }
 }
 

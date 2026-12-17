@@ -7,6 +7,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.BorderStroke
@@ -75,10 +77,15 @@ internal fun PageScaffold(title: String, content: @Composable ColumnScope.() -> 
 
 /** Same frame as [PageScaffold], backed by a single top-level [LazyColumn] to avoid nested scrolls. */
 @Composable
-internal fun LazyPageScaffold(title: String, content: LazyListScope.() -> Unit) {
+internal fun LazyPageScaffold(
+    title: String,
+    state: LazyListState = rememberLazyListState(),
+    content: LazyListScope.() -> Unit
+) {
     PageScaffoldFrame(title) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
+                state = state,
                 modifier = Modifier
                     .widthIn(max = MaxPageWidth)
                     .fillMaxWidth(),

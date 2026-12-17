@@ -38,6 +38,9 @@ class AlertListener : NotificationListenerService() {
     /** Last buzz per chat or app, for the cooldown. Checked on the app's scope, so it locks itself. */
     private val cooldowns = CooldownTracker()
 
+    /** Deduplicates repeated skipped-log entries for rapid notification updates. */
+    private val skippedDeduper = SkippedDeduper(REPEAT_GAP_MS)
+
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
         if (sbn.packageName == packageName) return
         val n = sbn.notification
@@ -97,26 +100,66 @@ class AlertListener : NotificationListenerService() {
         )
         app.scope.launch(Dispatchers.IO) {
             val settings = app.store.currentSettings()
+            val now = System.currentTimeMillis()
+            suspend fun logSkip(reason: SkipReason) {
+                if (kind == AlertKind.NOTIFICATION && !skippedDeduper.shouldRecord(sbn.key, reason, onlyAlertOnce, now)) return
+                app.store.recordSkipped(
+                    SkippedEntry(
+                        atMillis = now,
+                        kind = kind,
+                        appName = appName,
+                        packageName = sbn.packageName,
+                        reason = reason
+                    )
+                )
+            }
+            if (settings.isPaused(now)) {
+                logSkip(SkipReason.PAUSED)
+                return@launch
+            }
+            if (kind == AlertKind.CALL && !settings.calls) {
+                logSkip(SkipReason.CALLS_OFF)
+                return@launch
+            }
+            if (kind == AlertKind.NOTIFICATION && !settings.notifications) {
+                logSkip(SkipReason.NOTIFICATIONS_OFF)
+                return@launch
+            }
             val contact = lazy(LazyThreadSafetyMode.NONE) { Contacts.lookup(this@AlertListener, person) }
             val isFavourite = { _: String -> contact.value.favourite }
             val match = when (kind) {
-                AlertKind.CALL -> if (settings.calls) {
-                    RuleMatch.callMatch(settings, person, isFavourite) { contact.value.saved }
-                } else null
-                else -> if (settings.notifications) {
-                    RuleMatch.notificationMatch(settings, sbn.packageName, person, isFavourite, title, messages)
-                } else null
+                AlertKind.CALL -> RuleMatch.callMatch(settings, person, isFavourite) { contact.value.saved }
+                else -> RuleMatch.notificationMatch(settings, sbn.packageName, person, isFavourite, title, messages)
             }
-            val now = System.currentTimeMillis()
-            // Paused buzzes, like blocked ones, aren't listed under Buzzes.
-            val wanted = !settings.isPaused(now) && match != null && match.buzz &&
-                !conditionsBlock(match.conditions, settings, dndHidden, dndOn, phoneInUse, currentMinutesOfWeek(now), localeWeekendDays())
-            if (!wanted) return@launch
+            if (!match.buzz) {
+                logSkip(SkipReason.fromQuietMatch(match.source))
+                return@launch
+            }
+            val blockedBy = blockingCondition(
+                match.conditions,
+                settings,
+                dndHidden,
+                dndOn,
+                phoneInUse,
+                currentMinutesOfWeek(now),
+                localeWeekendDays()
+            )
+            if (blockedBy != null) {
+                logSkip(SkipReason.fromCondition(blockedBy))
+                return@launch
+            }
             if (kind == AlertKind.CALL && ringing?.value == false) return@launch
             // Check recent before cooldown so suppressed duplicates don't extend cooldown; record
             // recent only after cooldown passes so held-back notifications don't block later updates.
             if (kind == AlertKind.NOTIFICATION && recent.isSuppressed(sbn.key, onlyAlertOnce, now)) return@launch
-            if (chatKey != null && !cooldowns.tryBuzz(chatKey, match.conditions.cooldown ?: settings.cooldown, now)) return@launch
+            if (!Licensing.entitled(app.store)) {
+                logSkip(SkipReason.TRIAL_ENDED)
+                return@launch
+            }
+            if (chatKey != null && !cooldowns.tryBuzz(chatKey, match.conditions.cooldown ?: settings.cooldown, now)) {
+                logSkip(SkipReason.COOLDOWN)
+                return@launch
+            }
             if (kind == AlertKind.NOTIFICATION && !recent.tryRecord(sbn.key, onlyAlertOnce, now)) return@launch
             app.buzzer.request(AlertBuzzer.Trigger(kind, match.pattern(settings, kind), appName, sbn.postTime, ringing))
         }
@@ -128,6 +171,7 @@ class AlertListener : NotificationListenerService() {
             ringingCalls.remove(sbn.key)?.value = false
         }
         recent.remove(sbn.key)
+        skippedDeduper.remove(sbn.key)
     }
 
     override fun onListenerDisconnected() {
@@ -138,6 +182,7 @@ class AlertListener : NotificationListenerService() {
             buzzedCalls.clear()
         }
         recent.clear()
+        skippedDeduper.clear()
     }
 
     /**
@@ -252,4 +297,35 @@ internal class RecentNotificationTracker(
 
     @Synchronized
     fun clear() = lastBuzz.clear()
+}
+
+/**
+ * Prevents repeated updates of the same skipped notification from spamming the Skipped log.
+ * Suppresses an identical `(key, reason)` while [onlyAlertOnce] is set or within [repeatGapMs].
+ */
+internal class SkippedDeduper(
+    private val repeatGapMs: Long = 5_000L,
+    private val maxKeys: Int = 200
+) {
+    private val lastSkip = LinkedHashMap<String, Pair<SkipReason, Long>>()
+
+    @Synchronized
+    fun shouldRecord(key: String, reason: SkipReason, onlyAlertOnce: Boolean, nowMillis: Long): Boolean {
+        val prev = lastSkip[key]
+        if (prev != null && prev.first == reason && (onlyAlertOnce || nowMillis - prev.second < repeatGapMs)) {
+            return false
+        }
+        lastSkip.remove(key)
+        lastSkip[key] = reason to nowMillis
+        if (lastSkip.size > maxKeys) lastSkip.keys.take(lastSkip.size - maxKeys / 2).forEach(lastSkip::remove)
+        return true
+    }
+
+    @Synchronized
+    fun remove(key: String) {
+        lastSkip.remove(key)
+    }
+
+    @Synchronized
+    fun clear() = lastSkip.clear()
 }
