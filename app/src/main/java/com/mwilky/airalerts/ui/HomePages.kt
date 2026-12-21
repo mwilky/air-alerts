@@ -4,9 +4,11 @@ package com.mwilky.airalerts.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -34,10 +36,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -80,6 +87,7 @@ sealed interface HomeAction {
     data class EditApp(val rule: AppRule) : HomeAction
     data class SaveTextRule(val rule: TextRule) : HomeAction
     data class DeleteTextRule(val rule: TextRule) : HomeAction
+    data class MoveTextRule(val id: String, val delta: Int) : HomeAction
     data object AddText : HomeAction
     data class EditText(val rule: TextRule) : HomeAction
 }
@@ -207,8 +215,52 @@ fun ColumnScope.HomeNotifsPage(settings: AlertSettings, onAction: (HomeAction) -
                 )
             }
             AddRuleButton(stringResource(R.string.notifs_add_app_btn), Icons.Rounded.Add) { onAction(HomeAction.AddApp) }
-            // Saved order is match order (the first matching rule wins), so there's no sort.
-            RuleGroupHeader(stringResource(R.string.notifs_text_rules_header, settings.textRules.size))
+            // Saved order is match order (the first matching rule wins), so users can reorder them.
+            var reorderingTextRules by rememberSaveable { mutableStateOf(false) }
+            val isReordering = reorderingTextRules && settings.textRules.size > 1
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(40.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.notifs_text_rules_header, settings.textRules.size),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 4.dp)
+                    )
+                    if (settings.textRules.size > 1) {
+                        TextButton(
+                            onClick = { reorderingTextRules = !reorderingTextRules },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (isReordering) R.string.text_rules_reorder_done else R.string.text_rules_reorder
+                                )
+                            )
+                        }
+                    }
+                }
+                AnimatedVisibility(
+                    visible = isReordering,
+                    enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
+                        fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                    exit = shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
+                        fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec())
+                ) {
+                    Text(
+                        text = stringResource(R.string.text_rules_reorder_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+                    )
+                }
+            }
             AnimatedRuleList(
                 rules = settings.textRules,
                 keyOf = { it.id },
@@ -225,7 +277,10 @@ fun ColumnScope.HomeNotifsPage(settings: AlertSettings, onAction: (HomeAction) -
                         rule.match.packageName?.let { AppBadge(it) } ?: ContactBadge(Icons.Rounded.TextFields)
                     },
                     conditions = rule.conditions,
-                    onEdit = { onAction(HomeAction.EditText(rule)) }
+                    onEdit = { onAction(HomeAction.EditText(rule)) },
+                    onMoveUp = if (index > 0) ({ onAction(HomeAction.MoveTextRule(rule.id, -1)) }) else null,
+                    onMoveDown = if (index < count - 1) ({ onAction(HomeAction.MoveTextRule(rule.id, 1)) }) else null,
+                    reordering = isReordering
                 )
             }
             AddRuleButton(stringResource(R.string.notifs_add_text_rule_btn), Icons.Rounded.Add) { onAction(HomeAction.AddText) }

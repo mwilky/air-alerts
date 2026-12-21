@@ -247,7 +247,8 @@ fun HomeScreen(onBuy: () -> Unit = {}, onRestore: () -> Unit = {}, viewModel: Ho
                 defaultWindow = defaultWindow,
                 onSave = { viewModel.onHomeAction(HomeAction.SaveTextRule(it)) },
                 onDelete = viewModel::deleteTextRule,
-                onDismiss = close
+                onDismiss = close,
+                recentApps = state.recentApps
             )
         }
     }
@@ -260,7 +261,8 @@ fun HomeScreen(onBuy: () -> Unit = {}, onRestore: () -> Unit = {}, viewModel: Ho
             onAppSelected = { packageName, appName ->
                 pickingApp = false
                 viewModel.onHomeAction(HomeAction.SaveAppRule(AppRule(packageName, appName)))
-            }
+            },
+            recentApps = state.recentApps
         )
     }
 }

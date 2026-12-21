@@ -18,9 +18,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -50,43 +53,78 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.mwilky.airalerts.R
+import com.mwilky.airalerts.RecentApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private data class InstalledApp(val packageName: String, val appName: String, val icon: Drawable?)
 
-/** Launchable apps to add an app rule for, searchable, without those that already have one. */
+/**
+ * Searchable app picker for app rules and text rules. Pins [recentApps] (recently notified apps,
+ * including non-launchable ones) at the top, and offers a toggle to include visible system apps
+ * without a launcher icon.
+ */
 @Composable
 fun AppPickerDialog(
     alreadyAdded: Set<String>,
     onDismiss: () -> Unit,
-    onAppSelected: (packageName: String, appName: String) -> Unit
+    onAppSelected: (packageName: String, appName: String) -> Unit,
+    recentApps: List<RecentApp> = emptyList()
 ) {
     val pm = LocalContext.current.packageManager
     var installedApps by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var showSystemApps by rememberSaveable { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(true) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(showSystemApps) {
+        isLoading = installedApps.isEmpty()
         installedApps = withContext(Dispatchers.IO) {
             val mainIntent = Intent(Intent.ACTION_MAIN, null).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
-            pm.queryIntentActivities(mainIntent, 0)
-                .map { ri ->
-                    InstalledApp(
-                        packageName = ri.activityInfo.packageName,
+            val byPackage = LinkedHashMap<String, InstalledApp>()
+            pm.queryIntentActivities(mainIntent, 0).forEach { ri ->
+                val pkg = ri.activityInfo.packageName
+                if (pkg !in byPackage) {
+                    byPackage[pkg] = InstalledApp(
+                        packageName = pkg,
                         appName = ri.loadLabel(pm).toString(),
                         icon = runCatching { ri.loadIcon(pm) }.getOrNull()
                     )
                 }
-                .distinctBy { it.packageName }
-                .sortedBy { it.appName.lowercase() }
+            }
+            if (showSystemApps) {
+                pm.getInstalledApplications(0).forEach { ai ->
+                    val pkg = ai.packageName
+                    if (pkg !in byPackage) {
+                        val label = runCatching { pm.getApplicationLabel(ai).toString() }.getOrNull()
+                        if (!label.isNullOrBlank()) {
+                            byPackage[pkg] = InstalledApp(
+                                packageName = pkg,
+                                appName = label,
+                                icon = runCatching { pm.getApplicationIcon(ai) }.getOrNull()
+                            )
+                        }
+                    }
+                }
+            }
+            byPackage.values.sortedBy { it.appName.lowercase() }
         }
         isLoading = false
     }
 
-    val filteredApps = installedApps.filter {
-        it.packageName !in alreadyAdded &&
-            (it.appName.contains(searchQuery, ignoreCase = true) || it.packageName.contains(searchQuery, ignoreCase = true))
+    val filteredRecent = remember(recentApps, alreadyAdded, searchQuery) {
+        recentApps.filter {
+            it.packageName !in alreadyAdded &&
+                (it.appName.contains(searchQuery, ignoreCase = true) || it.packageName.contains(searchQuery, ignoreCase = true))
+        }
+    }
+    val recentPackages = remember(filteredRecent) { filteredRecent.mapTo(HashSet()) { it.packageName } }
+    val filteredApps = remember(installedApps, alreadyAdded, recentPackages, searchQuery) {
+        installedApps.filter {
+            it.packageName !in alreadyAdded &&
+                it.packageName !in recentPackages &&
+                (it.appName.contains(searchQuery, ignoreCase = true) || it.packageName.contains(searchQuery, ignoreCase = true))
+        }
     }
 
     AlertDialog(
@@ -96,8 +134,8 @@ fun AppPickerDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 420.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .heightIn(max = 460.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedTextField(
                     value = searchQuery,
@@ -109,6 +147,21 @@ fun AppPickerDialog(
                     shape = MaterialTheme.shapes.large
                 )
 
+                FilterChip(
+                    selected = showSystemApps,
+                    onClick = { showSystemApps = !showSystemApps },
+                    label = { Text(stringResource(R.string.app_picker_show_system)) },
+                    leadingIcon = if (showSystemApps) {
+                        {
+                            Icon(
+                                Icons.Rounded.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(FilterChipDefaults.IconSize)
+                            )
+                        }
+                    } else null
+                )
+
                 if (isLoading) {
                     Box(
                         modifier = Modifier
@@ -118,7 +171,7 @@ fun AppPickerDialog(
                     ) {
                         LoadingIndicator()
                     }
-                } else if (filteredApps.isEmpty()) {
+                } else if (filteredRecent.isEmpty() && filteredApps.isEmpty()) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -136,6 +189,28 @@ fun AppPickerDialog(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
+                        if (filteredRecent.isNotEmpty()) {
+                            item(key = "header_recent") {
+                                PickerSectionHeader(stringResource(R.string.app_picker_recent_header))
+                            }
+                            items(filteredRecent, key = { "recent:${it.packageName}" }) { app ->
+                                ListItem(
+                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                    leadingContent = { AppBadge(app.packageName) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(MaterialTheme.shapes.medium)
+                                        .clickable { onAppSelected(app.packageName, app.appName) }
+                                ) {
+                                    Text(app.appName, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                            if (filteredApps.isNotEmpty()) {
+                                item(key = "header_all") {
+                                    PickerSectionHeader(stringResource(R.string.app_picker_all_header))
+                                }
+                            }
+                        }
                         items(filteredApps, key = { it.packageName }) { app ->
                             ListItem(
                                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -158,6 +233,18 @@ fun AppPickerDialog(
                 Text(stringResource(R.string.dialog_cancel))
             }
         }
+    )
+}
+
+@Composable
+private fun PickerSectionHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, top = 8.dp, bottom = 4.dp)
     )
 }
 

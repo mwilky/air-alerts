@@ -75,6 +75,8 @@
     <string name="rule_count_none">No rules</string>
     <string name="rule_buzzes">Buzzes</string>
     <string name="rule_quiet">Stays quiet</string>
+    <string name="rule_move_up">Move up</string>
+    <string name="rule_move_down">Move down</string>
     <string name="rule_delete">Delete</string>
 
     <!-- Calls page -->
@@ -106,6 +108,9 @@
     <string name="notifs_text_rules_header">Text rules (%1$d)</string>
     <string name="notifs_no_text_rules">No text rules yet. Add keywords to always buzz or stay quiet for matching notifications.</string>
     <string name="notifs_add_text_rule_btn">Add text</string>
+    <string name="text_rules_reorder">Reorder</string>
+    <string name="text_rules_reorder_done">Done</string>
+    <string name="text_rules_reorder_hint">Checked from top to bottom — the first matching rule wins.</string>
 
     <!-- Settings -->
     <string name="nav_settings">Settings</string>
@@ -254,6 +259,9 @@
     <!-- App picker -->
     <string name="app_picker_title">Choose an app</string>
     <string name="app_picker_search">Search apps</string>
+    <string name="app_picker_show_system">Show system apps</string>
+    <string name="app_picker_recent_header">Recently notified</string>
+    <string name="app_picker_all_header">All apps</string>
     <string name="app_picker_none">No apps found</string>
     <string name="dialog_cancel">Cancel</string>
 

@@ -165,10 +165,14 @@ data class ActivityEntry(
     val appName: String? = null,
     val tookMillis: Long? = null,
     val error: BuzzError? = null,
-    val detail: String? = null
+    val detail: String? = null,
+    val packageName: String? = null
 ) {
     val buzzed get() = tookMillis != null
 }
+
+/** An app recently seen in notifications (buzzed or skipped), for quick picking in the App Picker. */
+data class RecentApp(val packageName: String, val appName: String)
 
 private val Context.dataStore by preferencesDataStore("alerts")
 
@@ -374,6 +378,12 @@ class AlertStore(private val context: Context) {
         p[TEXT_RULES] = RuleJson.encodeTexts(RuleJson.decodeTexts(p[TEXT_RULES]).filterNot { it.id == id })
     }
 
+    /** Moves the text rule with [id] by [delta] positions (-1 up, +1 down); saved order is match order. */
+    suspend fun moveTextRule(id: String, delta: Int) = context.dataStore.edit { p ->
+        val updated = reorderTextRules(RuleJson.decodeTexts(p[TEXT_RULES]), id, delta)
+        p[TEXT_RULES] = RuleJson.encodeTexts(updated)
+    }
+
     private suspend fun editContacts(key: Preferences.Key<String>, change: (List<ContactRule>) -> List<ContactRule>) =
         context.dataStore.edit { p -> p[key] = RuleJson.encodeContacts(change(RuleJson.decodeContacts(p[key]))) }
 
@@ -459,6 +469,7 @@ class AlertStore(private val context: Context) {
                 put("at", e.atMillis)
                 put("kind", e.kind.name)
                 e.appName?.let { put("app", it) }
+                e.packageName?.let { put("pkg", it) }
                 e.tookMillis?.let { put("took", it) }
                 e.error?.let { put("error", it.name) }
                 e.detail?.let { put("detail", it) }
@@ -480,7 +491,8 @@ class AlertStore(private val context: Context) {
                     error = o.optString("error").ifEmpty { null }?.let { name ->
                         BuzzError.entries.firstOrNull { it.name == name }
                     },
-                    detail = o.optString("detail").ifEmpty { null }
+                    detail = o.optString("detail").ifEmpty { null },
+                    packageName = o.optString("pkg").ifEmpty { null }
                 )
             }
         }.getOrDefault(emptyList())
@@ -537,6 +549,49 @@ class AlertStore(private val context: Context) {
             entry: SkippedEntry,
             max: Int = MAX_SKIPPED
         ): List<SkippedEntry> = (listOf(entry) + existing).take(max)
+
+        /** Moves the text rule with [id] by [delta] slots (-1 up, +1 down), ignoring out-of-range moves. */
+        internal fun reorderTextRules(rules: List<TextRule>, id: String, delta: Int): List<TextRule> {
+            val from = rules.indexOfFirst { it.id == id }
+            val to = from + delta
+            if (from < 0 || to !in rules.indices || from == to) return rules
+            return rules.toMutableList().apply {
+                val moved = removeAt(from)
+                add(to, moved)
+            }
+        }
+
+        /**
+         * Distinct notification apps seen most recently across [activity] and [skipped], newest
+         * first, capped at [max]. Used to pin recent apps at the top of the App Picker.
+         */
+        internal fun recentNotifiedApps(
+            activity: List<ActivityEntry>,
+            skipped: List<SkippedEntry>,
+            max: Int = 10
+        ): List<RecentApp> {
+            val combined = buildList {
+                activity.forEach { e ->
+                    if (e.kind == AlertKind.NOTIFICATION && !e.packageName.isNullOrBlank() && !e.appName.isNullOrBlank()) {
+                        add(Triple(e.atMillis, e.packageName, e.appName))
+                    }
+                }
+                skipped.forEach { e ->
+                    if (e.kind == AlertKind.NOTIFICATION && e.packageName.isNotBlank() && e.appName.isNotBlank()) {
+                        add(Triple(e.atMillis, e.packageName, e.appName))
+                    }
+                }
+            }.sortedByDescending { it.first }
+            val seen = HashSet<String>()
+            val result = ArrayList<RecentApp>()
+            for ((_, pkg, name) in combined) {
+                if (seen.add(pkg.lowercase())) {
+                    result += RecentApp(pkg, name)
+                    if (result.size >= max) break
+                }
+            }
+            return result
+        }
 
         internal fun encodeSkipped(entries: List<SkippedEntry>): String = JSONArray().apply {
             entries.forEach { e ->

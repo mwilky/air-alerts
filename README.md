@@ -30,10 +30,10 @@ Air Alerts is unofficial. It isn't made by, or affiliated with, Google or Fitbit
 - Messages that arrive while a buzz is going out share the next one, so a burst of messages doesn't buzz over and over. A shared buzz uses the longest pattern among them, or the call's pattern if a call is ringing.
 - Favourite contacts: notifications from starred contacts, in any app.
 - Contact rules, matched by the sender's name in any app, so a WhatsApp message from one person can buzz or stay quiet.
-- App rules: set any app to buzz or stay quiet.
+- App rules: set any app to buzz or stay quiet. The app picker pins recently notified apps at the top and lets you include system apps.
 - Text rules: set notifications to buzz or stay quiet by the words in their title, their message or either one. A rule matches when the text contains a word or is exactly that word, and case doesn't matter.
 - A text rule can have several words separated by commas, such as "urgent, ASAP", and any one of them is enough.
-- A text rule covers any app or just one, so Gmail emails with "Promotion" in the title can stay quiet.
+- A text rule covers any app or just one, so Gmail emails with "Promotion" in the title can stay quiet. Text rules are checked from top to bottom and can be reordered.
 - All other notifications: one switch for anything your rules don't cover.
 - A text rule wins, then a contact rule, then favourites, then an app rule, then All other notifications.
 

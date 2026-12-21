@@ -161,7 +161,7 @@ class AlertListener : NotificationListenerService() {
                 return@launch
             }
             if (kind == AlertKind.NOTIFICATION && !recent.tryRecord(sbn.key, onlyAlertOnce, now)) return@launch
-            app.buzzer.request(AlertBuzzer.Trigger(kind, match.pattern(settings, kind), appName, sbn.postTime, ringing))
+            app.buzzer.request(AlertBuzzer.Trigger(kind, match.pattern(settings, kind), appName, sbn.postTime, ringing, sbn.packageName))
         }
     }
 

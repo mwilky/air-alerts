@@ -29,8 +29,8 @@ Everything is free for 30 days. After that the buzzes stop until you unlock it w
 * If messages arrive while a buzz is going out they share the next one, so a busy group chat doesn't buzz over and over.
 * Starred contacts always buzz, whatever the app.
 * Contact rules, matched by the sender's name in any app. So a WhatsApp message from one person can buzz, or stay quiet.
-* App rules: any app set to buzz or stay quiet.
-* Text rules: buzz or stay quiet by words in the title, the message or either one, in any app or just one. Several words with commas between them ("urgent, ASAP") and any one is enough. I use one to keep Gmail emails with "Promotion" in the title quiet.
+* App rules: any app set to buzz or stay quiet, with recently notified apps pinned at the top of the app picker and an option to show system apps.
+* Text rules: buzz or stay quiet by words in the title, the message or either one, in any app or just one. Several words with commas between them ("urgent, ASAP") and any one is enough, and you can reorder text rules to control priority. I use one to keep Gmail emails with "Promotion" in the title quiet.
 * The order is text rule, then contact rule, then favourites, then app rule, then a catch-all switch for everything else.
 
 **Settings**

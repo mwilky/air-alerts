@@ -26,7 +26,8 @@ class AlertBuzzer(scope: CoroutineScope, private val band: AirBand, private val 
         val pattern: BuzzPattern = BuzzPattern.SINGLE,
         val appName: String? = null,
         val atMillis: Long = System.currentTimeMillis(),
-        val ringing: StateFlow<Boolean>? = null
+        val ringing: StateFlow<Boolean>? = null,
+        val packageName: String? = null
     )
 
     private val requests = Channel<Trigger>(Channel.UNLIMITED)
@@ -64,14 +65,16 @@ class AlertBuzzer(scope: CoroutineScope, private val band: AirBand, private val 
                             atMillis = trigger.atMillis,
                             kind = trigger.kind,
                             appName = trigger.appName,
-                            tookMillis = startedAt - trigger.atMillis + result.millis
+                            tookMillis = startedAt - trigger.atMillis + result.millis,
+                            packageName = trigger.packageName
                         )
                         is BuzzResult.Missed -> ActivityEntry(
                             atMillis = trigger.atMillis,
                             kind = trigger.kind,
                             appName = trigger.appName,
                             error = result.failure.error,
-                            detail = result.failure.detail
+                            detail = result.failure.detail,
+                            packageName = trigger.packageName
                         )
                     }
                 }

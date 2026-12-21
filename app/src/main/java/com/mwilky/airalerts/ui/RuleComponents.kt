@@ -24,8 +24,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material3.ButtonDefaults
@@ -34,6 +38,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalTextStyle
@@ -288,14 +293,17 @@ fun RuleListItem(
     onDelete: () -> Unit,
     leading: @Composable () -> Unit,
     conditions: RuleConditions = RuleConditions(),
-    onEdit: (() -> Unit)? = null
+    onEdit: (() -> Unit)? = null,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
+    reordering: Boolean = false
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Box {
         SegmentedListItem(
-            onClick = onEdit ?: { onBuzzChange(!buzz) },
-            onLongClick = { menuOpen = true },
-            onLongClickLabel = stringResource(R.string.rule_delete),
+            onClick = if (reordering) ({}) else (onEdit ?: { onBuzzChange(!buzz) }),
+            onLongClick = if (reordering) null else ({ menuOpen = true }),
+            onLongClickLabel = if (reordering) null else stringResource(R.string.rule_delete),
             shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
             colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             verticalAlignment = Alignment.CenterVertically,
@@ -310,16 +318,47 @@ fun RuleListItem(
                 }
             },
             trailingContent = {
-                Switch(
-                    checked = buzz,
-                    onCheckedChange = if (onEdit == null) null else onBuzzChange,
-                    modifier = if (onEdit == null) Modifier else Modifier.semantics { contentDescription = title }
-                )
+                if (reordering) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { onMoveUp?.invoke() }, enabled = onMoveUp != null) {
+                            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = stringResource(R.string.rule_move_up))
+                        }
+                        IconButton(onClick = { onMoveDown?.invoke() }, enabled = onMoveDown != null) {
+                            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = stringResource(R.string.rule_move_down))
+                        }
+                    }
+                } else {
+                    Switch(
+                        checked = buzz,
+                        onCheckedChange = if (onEdit == null) null else onBuzzChange,
+                        modifier = if (onEdit == null) Modifier else Modifier.semantics { contentDescription = title }
+                    )
+                }
             }
         ) {
             Text(title)
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            if (onMoveUp != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.rule_move_up)) },
+                    leadingIcon = { Icon(Icons.Rounded.ArrowUpward, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onMoveUp()
+                    }
+                )
+            }
+            if (onMoveDown != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.rule_move_down)) },
+                    leadingIcon = { Icon(Icons.Rounded.ArrowDownward, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onMoveDown()
+                    }
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.rule_delete)) },
                 leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) },

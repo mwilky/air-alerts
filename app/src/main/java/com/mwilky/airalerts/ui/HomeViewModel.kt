@@ -8,11 +8,13 @@ import com.mwilky.airalerts.AirAlertsApp
 import com.mwilky.airalerts.AlertBuzzer
 import com.mwilky.airalerts.AlertKind
 import com.mwilky.airalerts.AlertSettings
+import com.mwilky.airalerts.AlertStore
 import com.mwilky.airalerts.DefaultRow
 import com.mwilky.airalerts.Environment
 import com.mwilky.airalerts.Licensing
 import com.mwilky.airalerts.PauseLength
 import com.mwilky.airalerts.PauseTileService
+import com.mwilky.airalerts.RecentApp
 import com.mwilky.airalerts.RuleConditions
 import com.mwilky.airalerts.SkippedEntry
 import com.mwilky.airalerts.band.BandBattery
@@ -36,7 +38,8 @@ data class HomeUiState(
     val licence: Licensing.Status? = null,
     /** Whether [AlertSettings.pausedUntil] is still ahead; turns false by itself when a timed pause runs out. */
     val paused: Boolean = false,
-    val environment: Environment = Environment()
+    val environment: Environment = Environment(),
+    val recentApps: List<RecentApp> = emptyList()
 )
 
 data class ConditionsUiState(
@@ -68,7 +71,8 @@ private data class BandSummary(
     val busy: Boolean,
     val latestActivity: ActivityEntry?,
     val battery: BandBattery?,
-    val checkingBattery: Boolean
+    val checkingBattery: Boolean,
+    val recentApps: List<RecentApp>
 )
 
 private data class ActivityLists(
@@ -84,6 +88,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val entitled = app.licensing.status.map { it.entitled }.distinctUntilChanged()
     private val paused = app.store.activePauseUntil.map { it > 0L }.distinctUntilChanged()
     private val latestActivity = app.store.activity.map { it.firstOrNull() }.distinctUntilChanged()
+    private val recentApps = combine(app.store.activity, app.store.skipped, AlertStore::recentNotifiedApps)
+        .distinctUntilChanged()
     // The live run until the app restarts, then the one saved when it finished.
     private val currentRun = combine(app.band.lastRun, app.store.lastRun) { live, saved -> live ?: saved }
         .distinctUntilChanged()
@@ -93,7 +99,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     val homeState: StateFlow<HomeUiState> = combine(
         app.store.settings,
-        combine(app.band.busy, latestActivity, app.store.battery, app.band.checkingBattery, ::BandSummary),
+        combine(app.band.busy, latestActivity, app.store.battery, app.band.checkingBattery, recentApps, ::BandSummary),
         app.licensing.status,
         paused,
         app.environment.state
@@ -106,7 +112,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             checkingBattery = band.checkingBattery,
             licence = licence,
             paused = isPaused,
-            environment = environment
+            environment = environment,
+            recentApps = band.recentApps
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -212,6 +219,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 is HomeAction.DeleteAppRule -> app.store.deleteAppRule(action.rule.packageName)
                 is HomeAction.SaveTextRule -> app.store.saveTextRule(action.rule)
                 is HomeAction.DeleteTextRule -> app.store.deleteTextRule(action.rule.id)
+                is HomeAction.MoveTextRule -> app.store.moveTextRule(action.id, action.delta)
                 HomeAction.AddCaller,
                 HomeAction.AddSender,
                 HomeAction.AddApp,

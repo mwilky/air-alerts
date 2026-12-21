@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.mwilky.airalerts.QuietWindow
 import com.mwilky.airalerts.R
+import com.mwilky.airalerts.RecentApp
 import com.mwilky.airalerts.RuleJson
 import com.mwilky.airalerts.TextMatch
 import com.mwilky.airalerts.TextMatchField
@@ -47,7 +48,8 @@ fun TextRuleSheet(
     defaultWindow: QuietWindow,
     onSave: (TextRule) -> Unit,
     onDelete: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    recentApps: List<RecentApp> = emptyList()
 ) {
     val isNew = rememberSaveable(rule.id) { rule.match.terms.isEmpty() }
     var savedOnce by rememberSaveable(rule.id) { mutableStateOf(false) }
@@ -70,13 +72,17 @@ fun TextRuleSheet(
             onDismiss()
         },
         showCooldown = true,
-        header = { TextMatchControls(draft.match) { update(draft.copy(match = it)) } }
+        header = { TextMatchControls(draft.match, recentApps) { update(draft.copy(match = it)) } }
     )
 }
 
 /** Where to look, how to compare, the words and which app: the match half of a text rule. */
 @Composable
-private fun TextMatchControls(match: TextMatch, onMatchChange: (TextMatch) -> Unit) {
+private fun TextMatchControls(
+    match: TextMatch,
+    recentApps: List<RecentApp>,
+    onMatchChange: (TextMatch) -> Unit
+) {
     var pickingApp by rememberSaveable { mutableStateOf(false) }
     ChoiceGroup(
         title = stringResource(R.string.text_rule_field_title),
@@ -150,7 +156,8 @@ private fun TextMatchControls(match: TextMatch, onMatchChange: (TextMatch) -> Un
             onAppSelected = { pkg, name ->
                 pickingApp = false
                 onMatchChange(match.copy(packageName = pkg, appName = name))
-            }
+            },
+            recentApps = recentApps
         )
     }
 }
