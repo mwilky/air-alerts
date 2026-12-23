@@ -1,3 +1,3 @@
-• New: Recently notified apps are pinned at the top of the app picker when adding app rules or text rules, so you don't have to scroll through every installed app.
-• New: Show system apps toggle in the app picker to include visible system apps without a launcher icon.
-• New: Reorder text rules to control priority (the first matching rule wins) — tap Reorder beside Text rules, or long-press any text rule to move it up or down.
+• New: Tapping the Pause buzzes Quick Settings tile opens a pause sheet over the shade with 30 minutes, 1 hour, 3 hours, Until morning (quiet hours end or 07:00) and Until resumed. Tap while paused to resume, or long-press to open Air Alerts.
+• New: Home's Pause button uses the same sheet, and the Buzzes paused card adds a Change button beside Resume.
+• New: Low-battery warning card and red battery badge on Home when your Fitbit Air drops below 20%.
