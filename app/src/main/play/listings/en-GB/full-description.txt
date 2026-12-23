@@ -33,8 +33,8 @@ The Settings tab sets defaults for every rule.
 • Export and import settings and rules as a JSON file
 
 AT A GLANCE
-• A chip on Home shows your Fitbit Air's status and battery level. Tap it for last buzz time, Test buzz and Pause buzzes
-• Pause buzzes for 1 hour, 3 hours or until resumed — from Home or the Quick Settings tile
+• A chip on Home shows your Fitbit Air's status and battery level (with a low-battery warning below 20%). Tap it for last buzz time, Test buzz and Pause buzzes
+• Pause buzzes for 30 min, 1 hr, 3 hr, until morning or until resumed — from Home or the Quick Settings tile's pause sheet
 • The Buzzes tab shows last-buzz timings, buzzes/misses, and skipped alerts with why — tap to add or edit its app rule
 
 HOW IT WORKS

@@ -17,6 +17,10 @@
     <string name="band_battery_now_charging">Battery at %1$d%% (charging).</string>
     <string name="band_battery_checking">Checking battery&#8230;</string>
     <string name="battery_percent">%1$d%%</string>
+    <string name="low_battery_title">Fitbit Air battery low</string>
+    <string name="low_battery_status">%1$d%%</string>
+    <string name="low_battery_desc">Your Fitbit Air was at %1$d%% at %2$s. Charge it soon so buzzes keep working.</string>
+    <string name="low_battery_recheck_btn">Check battery</string>
     <string name="band_test_btn">Test buzz</string>
     <string name="band_test_running">Buzzing&#8230;</string>
     <string name="band_blocked_hint">Action needed before buzzes can work. Check the Home tab.</string>
@@ -28,11 +32,19 @@
     <string name="test_status_busy">Buzzing&#8230;</string>
     <string name="test_status_blocked">Unavailable</string>
 
-    <!-- Pause buzzes: the status card's button and menu, the Home card, and the Quick Settings tile -->
+    <!-- Pause buzzes: the pause sheet, Home card, and Quick Settings tile -->
     <string name="pause_btn">Pause buzzes</string>
-    <string name="pause_one_hour">For 1 hour</string>
-    <string name="pause_three_hours">For 3 hours</string>
+    <string name="pause_sheet_title">Pause buzzes</string>
+    <string name="pause_sheet_desc">Calls and notifications won\'t buzz your Fitbit Air. Test buzzes still work.</string>
+    <string name="pause_sheet_how_long">How long</string>
+    <string name="pause_sheet_until_time">Until %1$s</string>
+    <string name="pause_sheet_start">Pause</string>
+    <string name="pause_thirty_minutes">30 minutes</string>
+    <string name="pause_one_hour">1 hour</string>
+    <string name="pause_three_hours">3 hours</string>
+    <string name="pause_until_morning">Until morning</string>
     <string name="pause_until_resumed">Until resumed</string>
+    <string name="pause_change_btn">Change</string>
     <string name="pause_resume_btn">Resume</string>
     <string name="pause_status">Paused</string>
     <string name="pause_card_title">Buzzes paused</string>

@@ -38,8 +38,8 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -68,7 +68,6 @@ import java.io.InputStream
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
-import java.util.Locale
 
 /** What the Settings tab can change. */
 sealed interface ConditionsAction {
@@ -246,8 +245,7 @@ fun ConditionsContent(
     onOpenPrivacyPolicy: () -> Unit = {},
     onOpenSupport: () -> Unit = {}
 ) {
-    val locales = LocalConfiguration.current.locales
-    val locale = if (locales.isEmpty) Locale.getDefault() else locales[0]
+    val locale = LocalLocale.current.platformLocale
     val weekendDays = remember(locale) { localeWeekendDays(locale) }
     val firstDay = remember(locale) { WeekFields.of(locale).firstDayOfWeek }
     val schedule = settings.quietSchedule

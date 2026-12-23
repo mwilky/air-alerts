@@ -28,6 +28,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.time.DayOfWeek
+import java.time.ZoneId
 
 /** Each page's switch, its default rows, and its custom rules. See [RuleMatch] for the order. */
 data class AlertSettings(
@@ -84,16 +85,29 @@ enum class RingSpeed(val gapMillis: Long) { FAST(1_000), MEDIUM(1_500), SLOW(2_0
 /** How long after a buzz the same chat or app stays quiet; [OFF] buzzes for every notification. */
 enum class Cooldown(val millis: Long) { OFF(0), ONE_MINUTE(60_000), FIVE_MINUTES(300_000), FIFTEEN_MINUTES(900_000) }
 
-/** How long Pause stops buzzes for; [millis] is null until resumed. */
+/** How long Pause stops buzzes for; [millis] is null for wall-clock or indefinite pauses. */
 enum class PauseLength(val millis: Long?) {
+    THIRTY_MINUTES(30 * 60_000L),
     ONE_HOUR(60 * 60_000L),
     THREE_HOURS(3 * 60 * 60_000L),
+    UNTIL_MORNING(null),
     UNTIL_RESUMED(null);
 
-    fun untilFrom(nowMillis: Long): Long = millis?.let { nowMillis + it } ?: UNTIL_RESUMED_MILLIS
+    fun untilFrom(
+        nowMillis: Long,
+        morningMinutes: Int = DEFAULT_MORNING_MINUTES,
+        zone: ZoneId = ZoneId.systemDefault()
+    ): Long = when (this) {
+        UNTIL_MORNING -> nextTimeOfDayMillis(nowMillis, morningMinutes, zone)
+        UNTIL_RESUMED -> UNTIL_RESUMED_MILLIS
+        else -> nowMillis + millis!!
+    }
 
     companion object {
         const val UNTIL_RESUMED_MILLIS = Long.MAX_VALUE
+        private const val DEFAULT_MORNING_MINUTES = 7 * 60
+
+        fun fromName(name: String?): PauseLength = entries.firstOrNull { it.name == name } ?: ONE_HOUR
     }
 }
 
@@ -224,6 +238,9 @@ class AlertStore(private val context: Context) {
     /** Active pause deadline, emitting 0 the moment a timed pause runs out. */
     val activePauseUntil: Flow<Long> = data.map { it[PAUSED_UNTIL] ?: 0L }.activePauseUntil()
 
+    /** The last duration picked in the Pause sheet, offered again next time. */
+    val lastPauseLength: Flow<PauseLength> = data.map { PauseLength.fromName(it[LAST_PAUSE_LENGTH]) }.distinctUntilChanged()
+
     private fun conditions(p: Preferences, row: DefaultRow) = RuleConditions.fromJson(p[stringPreferencesKey(row.key)])
 
     val activity: Flow<List<ActivityEntry>> = data.map { it[ACTIVITY] }.distinctUntilChanged().map(::decode)
@@ -325,6 +342,10 @@ class AlertStore(private val context: Context) {
     /** 0 resumes. */
     suspend fun setPausedUntil(millis: Long) = context.dataStore.edit {
         if (millis > 0) it[PAUSED_UNTIL] = millis else it.remove(PAUSED_UNTIL)
+    }
+
+    suspend fun setLastPauseLength(length: PauseLength) = context.dataStore.edit {
+        it[LAST_PAUSE_LENGTH] = length.name
     }
 
     suspend fun updateRowConditions(row: DefaultRow, change: (RuleConditions) -> RuleConditions) =
@@ -532,7 +553,10 @@ class AlertStore(private val context: Context) {
         private val TRIAL_START = longPreferencesKey("trial_start")
         private val PURCHASED = booleanPreferencesKey("purchased")
         private val PAUSED_UNTIL = longPreferencesKey("paused_until")
-        private val NON_SETTINGS_KEYS: Set<Preferences.Key<*>> = setOf(ACTIVITY, SKIPPED, LAST_RUN, BATTERY, ONBOARDED, TRIAL_START, PURCHASED)
+        private val LAST_PAUSE_LENGTH = stringPreferencesKey("last_pause_length")
+        private val NON_SETTINGS_KEYS: Set<Preferences.Key<*>> = setOf(
+            ACTIVITY, SKIPPED, LAST_RUN, BATTERY, ONBOARDED, TRIAL_START, PURCHASED, LAST_PAUSE_LENGTH
+        )
         private const val MAX_ACTIVITY = 30
         private const val MAX_SKIPPED = 30
 

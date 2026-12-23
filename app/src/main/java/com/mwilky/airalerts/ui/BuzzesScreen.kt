@@ -463,17 +463,14 @@ private fun SkippedAlertSheet(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    val ruleAddedToast = stringResource(R.string.skipped_toast_rule_added, entry.appName)
                     val addBuzz = {
                         onSaveAppRule(AppRule(entry.packageName, entry.appName, buzz = true))
                         if (entry.reason.overridableByCondition) {
                             onCustomiseAppRule(entry.packageName)
                         } else {
                             onDismiss()
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.skipped_toast_rule_added, entry.appName),
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            Toast.makeText(context, ruleAddedToast, Toast.LENGTH_SHORT).show()
                         }
                     }
                     if (hasQuickToggle) {
@@ -497,11 +494,7 @@ private fun SkippedAlertSheet(
                         onClick = {
                             onSaveAppRule(AppRule(entry.packageName, entry.appName, buzz = false))
                             onDismiss()
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.skipped_toast_rule_added, entry.appName),
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            Toast.makeText(context, ruleAddedToast, Toast.LENGTH_SHORT).show()
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shapes = ButtonDefaults.shapes()

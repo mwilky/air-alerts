@@ -209,6 +209,53 @@ internal fun isInWeeklyQuietHours(nowWeekMinutes: Int, week: List<QuietWindow>):
 }
 
 /**
+ * The time of day the next of [week]'s windows to finish after [nowWeekMinutes] ends, which is
+ * when quiet hours hand back to buzzes. Null when every day is empty.
+ */
+internal fun nextQuietEndMinutes(week: List<QuietWindow>, nowWeekMinutes: Int): Int? {
+    if (week.size != 7) return null
+    val now = nowWeekMinutes.mod(WEEK_MINUTES)
+    val today = now / DAY_MINUTES
+    var earliestEndsAt: Int? = null
+    var earliestEndMinute: Int? = null
+    // Start from yesterday, whose overnight window may still be running.
+    for (offset in -1..7) {
+        val window = week[(today + offset).mod(7)].takeUnless { it.isEmpty } ?: continue
+        val endsAt = (today + offset) * DAY_MINUTES + window.end + if (window.start > window.end) DAY_MINUTES else 0
+        if (endsAt > now && (earliestEndsAt == null || endsAt < earliestEndsAt)) {
+            earliestEndsAt = endsAt
+            earliestEndMinute = window.end
+        }
+    }
+    return earliestEndMinute
+}
+
+/**
+ * "Morning" is when quiet hours next end, so a pause until morning hands over to the same schedule,
+ * or 07:00 for anyone without quiet hours.
+ */
+internal fun pauseMorningMinutes(
+    quietHoursEnabled: Boolean,
+    quietHoursWeek: List<QuietWindow>,
+    nowWeekMinutes: Int
+): Int = (if (quietHoursEnabled) nextQuietEndMinutes(quietHoursWeek, nowWeekMinutes) else null) ?: DEFAULT_MORNING_MINUTES
+
+/** The next time the clock reads [minutesOfDay] after [nowMillis]: later today, or else tomorrow. */
+internal fun nextTimeOfDayMillis(
+    nowMillis: Long,
+    minutesOfDay: Int,
+    zone: ZoneId = ZoneId.systemDefault()
+): Long {
+    val now = Instant.ofEpochMilli(nowMillis).atZone(zone)
+    val minutes = minutesOfDay.mod(DAY_MINUTES)
+    val today = now.toLocalDate().atTime(minutes / 60, minutes % 60).atZone(zone)
+    val next = if (today.isAfter(now)) today else today.plusDays(1)
+    return next.toInstant().toEpochMilli()
+}
+
+private const val DEFAULT_MORNING_MINUTES = 7 * 60
+
+/**
  * [globalWeek] is the Conditions tab's windows, Monday first; [nowMinutes] is minutes of the week.
  * A rule that stays quiet with its own window uses that one every day.
  */

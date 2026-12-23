@@ -66,6 +66,10 @@ import com.mwilky.airalerts.TextMatch
 import com.mwilky.airalerts.TextMatchField
 import com.mwilky.airalerts.TextRule
 import com.mwilky.airalerts.band.BandBattery
+import com.mwilky.airalerts.currentMinutesOfWeek
+import com.mwilky.airalerts.localeWeekendDays
+import com.mwilky.airalerts.pauseMorningMinutes
+import com.mwilky.airalerts.quietWeek
 
 /** One page: a top bar and a scrolling column that stays phone-width on the Fold's inner screen. */
 @Composable
@@ -172,6 +176,7 @@ fun HomeScreen(onBuy: () -> Unit = {}, onRestore: () -> Unit = {}, viewModel: Ho
         }
     }
     var pickingApp by rememberSaveable { mutableStateOf(false) }
+    var showingPauseSheet by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable(stateSaver = EditTargetSaver) { mutableStateOf<EditTarget?>(null) }
 
     // Google Health has the band otherwise, so read the battery each time Home opens.
@@ -216,9 +221,27 @@ fun HomeScreen(onBuy: () -> Unit = {}, onRestore: () -> Unit = {}, viewModel: Ho
         onTestBuzz = viewModel::testBuzz,
         onBuy = onBuy,
         onRestore = onRestore,
-        onPause = viewModel::pause,
-        onResume = viewModel::resume
+        onOpenPauseSheet = { showingPauseSheet = true },
+        onResume = viewModel::resume,
+        onCheckBattery = viewModel::checkBattery
     )
+
+    if (showingPauseSheet) {
+        val now = remember { System.currentTimeMillis() }
+        val morning = remember(state.settings, now) {
+            pauseMorningMinutes(
+                state.settings.quietHours,
+                state.settings.quietWeek(localeWeekendDays()),
+                currentMinutesOfWeek(now)
+            )
+        }
+        PauseSheet(
+            initialLength = state.lastPauseLength,
+            morningMinutes = morning,
+            onPause = viewModel::pause,
+            onDismiss = { showingPauseSheet = false }
+        )
+    }
 
     editing?.let { target ->
         val settings = state.settings
@@ -321,8 +344,9 @@ fun HomeContent(
     onTestBuzz: () -> Unit = {},
     onBuy: () -> Unit = {},
     onRestore: () -> Unit = {},
-    onPause: (PauseLength) -> Unit = {},
+    onOpenPauseSheet: () -> Unit = {},
     onResume: () -> Unit = {},
+    onCheckBattery: () -> Unit = {},
     initialPage: Int = 0
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -352,7 +376,7 @@ fun HomeContent(
                 onSelect = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
                 // A Bluetooth, Nearby devices or pairing problem below takes the chip's place.
                 trailing = if (environment.canBuzz) {
-                    { BandChip(state.latestActivity, state.battery, state.checkingBattery, state.busy, state.paused, state.licence?.entitled != false, onTestBuzz, onPause, onResume) }
+                    { BandChip(state.latestActivity, state.battery, state.checkingBattery, state.busy, state.paused, state.licence?.entitled != false, onTestBuzz, onOpenPauseSheet, onResume) }
                 } else null
             )
             // The cards and pages sit on a sheet below the header with the tabs strip.
@@ -366,7 +390,10 @@ fun HomeContent(
                     // cards never push the page off-screen on compact or landscape viewports.
                     ScrollingPage(topPadding = 16.dp) {
                         ProblemCard(environment, state.settings, problems)
-                        if (state.paused) PausedCard(state.settings.pausedUntil, onResume)
+                        if (environment.canBuzz && isBatteryLow(state.battery)) {
+                            LowBatteryCard(state.battery!!, state.checkingBattery, onCheckBattery)
+                        }
+                        if (state.paused) PausedCard(state.settings.pausedUntil, onResume, onOpenPauseSheet)
                         state.licence?.takeIf { !it.purchased }?.let { LicenseCard(it, onBuy, onRestore = onRestore) }
                         when (page) {
                             0 -> {
@@ -440,10 +467,10 @@ private fun ContactsCard(onAllow: () -> Unit) {
 
 /**
  * Buzzes are paused, by choice, so neutral like a missed buzz rather than red. Says until when,
- * with a Resume.
+ * with Change and Resume.
  */
 @Composable
-private fun PausedCard(pausedUntil: Long, onResume: () -> Unit) {
+private fun PausedCard(pausedUntil: Long, onResume: () -> Unit, onChange: () -> Unit) {
     val context = LocalContext.current
     val c = MaterialTheme.colorScheme
     ExpressiveStatusCard(
@@ -459,13 +486,43 @@ private fun PausedCard(pausedUntil: Long, onResume: () -> Unit) {
         containerColor = c.surfaceContainerHigh,
         contentColor = c.onSurfaceVariant,
         bottomAction = {
-            Button(
-                onClick = onResume,
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.buttonColors(containerColor = c.onSurfaceVariant, contentColor = c.surface)
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
             ) {
-                ButtonLabel(Icons.Rounded.PlayArrow, stringResource(R.string.pause_resume_btn))
+                TextButton(onClick = onChange, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(R.string.pause_change_btn))
+                }
+                Button(
+                    onClick = onResume,
+                    shapes = ButtonDefaults.shapes(),
+                    colors = ButtonDefaults.buttonColors(containerColor = c.onSurfaceVariant, contentColor = c.surface)
+                ) {
+                    ButtonLabel(Icons.Rounded.PlayArrow, stringResource(R.string.pause_resume_btn))
+                }
+            }
+        }
+    )
+}
+
+/** Shown on Home when the last battery reading is below 20% and the Fitbit Air isn't charging. */
+@Composable
+private fun LowBatteryCard(battery: BandBattery, checking: Boolean, onCheckBattery: () -> Unit) {
+    val context = LocalContext.current
+    StandardDiagnosticCard(
+        title = stringResource(R.string.low_battery_title),
+        subtitle = stringResource(R.string.low_battery_desc, battery.percent, clockTime(context, battery.atMillis)),
+        icon = Icons.Rounded.BatteryAlert,
+        statusText = stringResource(R.string.low_battery_status, battery.percent),
+        isOk = false,
+        bottomAction = {
+            OutlinedButton(
+                onClick = onCheckBattery,
+                enabled = !checking,
+                modifier = Modifier.fillMaxWidth(),
+                shapes = ButtonDefaults.shapes()
+            ) {
+                ButtonLabel(Icons.Rounded.Refresh, stringResource(R.string.low_battery_recheck_btn))
             }
         }
     )
@@ -485,7 +542,7 @@ private fun BandChip(
     paused: Boolean,
     entitled: Boolean,
     onTestBuzz: () -> Unit,
-    onPause: (PauseLength) -> Unit,
+    onOpenPauseSheet: () -> Unit,
     onResume: () -> Unit
 ) {
     val ok = !paused && (latest == null || latest.buzzed)
@@ -518,12 +575,12 @@ private fun BandChip(
                     .padding(horizontal = 16.dp, vertical = 8.dp)
                     .widthIn(max = 340.dp)
             ) {
-                // Closes once paused or resumed, so the card below the tabs shows the change.
+                // Closes once Pause sheet opens or resumed, so the card below the tabs shows the change.
                 BandStatusCard(
                     latest, battery, checkingBattery, busy, paused, entitled, onTestBuzz,
-                    onPause = {
+                    onOpenPauseSheet = {
                         open = false
-                        onPause(it)
+                        onOpenPauseSheet()
                     },
                     onResume = {
                         open = false
@@ -545,7 +602,7 @@ private fun BandStatusCard(
     paused: Boolean,
     entitled: Boolean,
     onTestBuzz: () -> Unit,
-    onPause: (PauseLength) -> Unit,
+    onOpenPauseSheet: () -> Unit,
     onResume: () -> Unit
 ) {
     val context = LocalContext.current
@@ -567,7 +624,17 @@ private fun BandStatusCard(
     val buttons: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             testButton()
-            PauseButton(paused, onPause, onResume)
+            OutlinedButton(
+                onClick = if (paused) onResume else onOpenPauseSheet,
+                modifier = Modifier.fillMaxWidth(),
+                shapes = ButtonDefaults.shapes()
+            ) {
+                if (paused) {
+                    ButtonLabel(Icons.Rounded.PlayArrow, stringResource(R.string.pause_resume_btn))
+                } else {
+                    ButtonLabel(Icons.Rounded.Pause, stringResource(R.string.pause_btn))
+                }
+            }
         }
     }
     if (!paused && (latest == null || latest.buzzed)) {
@@ -602,40 +669,6 @@ private fun BandStatusCard(
             trailing = trailing,
             bottomAction = buttons
         )
-    }
-}
-
-/** Pause, with a menu of how long; Resume while paused. */
-@Composable
-private fun PauseButton(paused: Boolean, onPause: (PauseLength) -> Unit, onResume: () -> Unit) {
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    Box {
-        OutlinedButton(
-            onClick = { if (paused) onResume() else choosing = true },
-            modifier = Modifier.fillMaxWidth(),
-            shapes = ButtonDefaults.shapes()
-        ) {
-            if (paused) {
-                ButtonLabel(Icons.Rounded.PlayArrow, stringResource(R.string.pause_resume_btn))
-            } else {
-                ButtonLabel(Icons.Rounded.Pause, stringResource(R.string.pause_btn))
-            }
-        }
-        DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
-            listOf(
-                PauseLength.ONE_HOUR to R.string.pause_one_hour,
-                PauseLength.THREE_HOURS to R.string.pause_three_hours,
-                PauseLength.UNTIL_RESUMED to R.string.pause_until_resumed
-            ).forEach { (length, label) ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(label)) },
-                    onClick = {
-                        choosing = false
-                        onPause(length)
-                    }
-                )
-            }
-        }
     }
 }
 
@@ -684,6 +717,8 @@ private fun BandChipPill(accent: Color, battery: BandBattery?, checkingBattery: 
 private fun BatteryBadge(battery: BandBattery?, checking: Boolean, compact: Boolean = false) {
     val context = LocalContext.current
     val stale = isBatteryStale(battery)
+    val low = isBatteryLow(battery)
+    val tint = if (low && !checking) MaterialTheme.colorScheme.error else LocalContentColor.current
     val description = when {
         checking -> stringResource(R.string.band_battery_checking)
         battery == null -> ""
@@ -703,13 +738,14 @@ private fun BatteryBadge(battery: BandBattery?, checking: Boolean, compact: Bool
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         if (checking) {
-            LoadingIndicator(modifier = Modifier.size(if (compact) 18.dp else 24.dp), color = LocalContentColor.current)
+            LoadingIndicator(modifier = Modifier.size(if (compact) 18.dp else 24.dp), color = tint)
         } else if (battery != null) {
-            Icon(batteryIcon(battery), contentDescription = null, modifier = Modifier.size(if (compact) 16.dp else 20.dp))
+            Icon(batteryIcon(battery), contentDescription = null, tint = tint, modifier = Modifier.size(if (compact) 16.dp else 20.dp))
         }
         if (battery != null) {
             Text(
                 text = stringResource(R.string.battery_percent, battery.percent),
+                color = tint,
                 style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -732,6 +768,10 @@ private fun batteryIcon(battery: BandBattery): ImageVector = when {
 }
 
 private const val STALE_BATTERY_MS = 10 * 60_000L
+internal const val LOW_BATTERY_PERCENT = 20
+
+internal fun isBatteryLow(battery: BandBattery?): Boolean =
+    battery != null && !battery.charging && battery.percent < LOW_BATTERY_PERCENT
 
 @Composable
 private fun isBatteryStale(battery: BandBattery?): Boolean {

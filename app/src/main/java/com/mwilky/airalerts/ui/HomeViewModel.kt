@@ -20,6 +20,10 @@ import com.mwilky.airalerts.SkippedEntry
 import com.mwilky.airalerts.band.BandBattery
 import com.mwilky.airalerts.band.BuzzPattern
 import com.mwilky.airalerts.band.BuzzRun
+import com.mwilky.airalerts.currentMinutesOfWeek
+import com.mwilky.airalerts.localeWeekendDays
+import com.mwilky.airalerts.pauseMorningMinutes
+import com.mwilky.airalerts.quietWeek
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -38,6 +42,7 @@ data class HomeUiState(
     val licence: Licensing.Status? = null,
     /** Whether [AlertSettings.pausedUntil] is still ahead; turns false by itself when a timed pause runs out. */
     val paused: Boolean = false,
+    val lastPauseLength: PauseLength = PauseLength.ONE_HOUR,
     val environment: Environment = Environment(),
     val recentApps: List<RecentApp> = emptyList()
 )
@@ -82,6 +87,11 @@ private data class ActivityLists(
     val paused: Boolean
 )
 
+private data class PauseUiSummary(
+    val paused: Boolean,
+    val lastLength: PauseLength
+)
+
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as AirAlertsApp
 
@@ -101,9 +111,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         app.store.settings,
         combine(app.band.busy, latestActivity, app.store.battery, app.band.checkingBattery, recentApps, ::BandSummary),
         app.licensing.status,
-        paused,
+        combine(paused, app.store.lastPauseLength, ::PauseUiSummary),
         app.environment.state
-    ) { settings, band, licence, isPaused, environment ->
+    ) { settings, band, licence, pauseInfo, environment ->
         HomeUiState(
             settings = settings,
             busy = band.busy,
@@ -111,7 +121,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             battery = band.battery,
             checkingBattery = band.checkingBattery,
             licence = licence,
-            paused = isPaused,
+            paused = pauseInfo.paused,
+            lastPauseLength = pauseInfo.lastLength,
             environment = environment,
             recentApps = band.recentApps
         )
@@ -173,7 +184,19 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun tryPattern(pattern: BuzzPattern) = app.buzzer.request(AlertBuzzer.Trigger(AlertKind.TEST, pattern))
 
-    fun pause(length: PauseLength) = setPausedUntil(length.untilFrom(System.currentTimeMillis()))
+    fun pause(length: PauseLength) = viewModelScope.launch {
+        val now = System.currentTimeMillis()
+        val settings = app.store.currentSettings()
+        val morning = pauseMorningMinutes(
+            settings.quietHours,
+            settings.quietWeek(localeWeekendDays()),
+            currentMinutesOfWeek(now)
+        )
+        app.store.setLastPauseLength(length)
+        app.store.setPausedUntil(length.untilFrom(now, morning))
+        PauseTileService.refresh(app)
+    }
+
     fun resume() = setPausedUntil(0)
 
     private fun setPausedUntil(millis: Long) = viewModelScope.launch {

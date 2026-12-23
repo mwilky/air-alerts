@@ -62,11 +62,11 @@ Air Alerts is unofficial. It isn't made by, or affiliated with, Google or Fitbit
 **Home**
 - Calls and Notifications pages, each with its own on/off switch. Both start off, and rules are kept while a page is off.
 - A status chip beside the Calls and Notifications switcher shows your Fitbit Air's state and battery level. Tap it for a status card with when it last buzzed, the battery level, a Test buzz button, which uses your default notification buzz pattern, and a Pause buzzes button under it.
-- The battery level is read whenever you open Home, at most once a minute, by borrowing the band's channel for a few seconds.
+- The battery level is read whenever you open Home, at most once a minute, by borrowing the band's channel for a few seconds. When your Fitbit Air drops below 20% (and isn't charging), the battery badge highlights in red and a low-battery card appears on Home.
 - If something is stopping buzzes, such as Bluetooth being off, a permission being revoked or no Fitbit Air being paired, a card on Home says what and how to fix it.
-- Pause buzzes: pause for 1 hour, for 3 hours or until you resume. While buzzes are paused, calls and notifications don't buzz your Fitbit Air. Test buzz and the Try buttons on Settings still work.
-- A Buzzes paused card at the top of Home says until when and has a Resume button, and the status chip shows Paused. A timed pause ends by itself.
-- A Pause buzzes Quick Settings tile: one tap pauses for an hour, another tap resumes, and the tile shows until when.
+- Pause buzzes: pause for 30 minutes, 1 hour, 3 hours, until morning (your quiet hours end time, or 07:00) or until you resume. While buzzes are paused, calls and notifications don't buzz your Fitbit Air. Test buzz and the Try buttons on Settings still work.
+- A Buzzes paused card at the top of Home says until when, with Change and Resume buttons, and the status chip shows Paused. A timed pause ends by itself.
+- A Pause buzzes Quick Settings tile: tapping it opens the pause sheet over the shade so you can pick a duration, tapping while paused resumes straight away, and long-pressing opens Air Alerts.
 
 **Buzzes**
 - A Test buzz button that sends one buzz, with your default notification pattern, to check everything is working.
